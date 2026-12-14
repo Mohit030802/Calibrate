@@ -1,0 +1,66 @@
+name: calibrate
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-calibrate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-calibrate}
+      POSTGRES_DB: ${POSTGRES_DB:-calibrate}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Official GitHub MCP Server in Streamable HTTP mode.
+  # NOTE: verify the image tag and the `http` subcommand/flags/port against the
+  # current github/github-mcp-server release before relying on this.
+  # No GitHub token is configured here: the Calibrate backend sends a per-request
+  # `Authorization: Bearer <installation token>` header.
+  github-mcp:
+    image: ghcr.io/github/github-mcp-server:latest
+    restart: unless-stopped
+    command: ["http", "--port", "8082"]
+    ports:
+      - "127.0.0.1:8082:8082"
+
+  # Optional app services (uncomment once backend deps are built):
+  # api:
+  #   build: ./backend
+  #   env_file: .env
+  #   command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+  #   depends_on:
+  #     postgres: { condition: service_healthy }
+  #     redis: { condition: service_healthy }
+  #   ports: ["8000:8000"]
+  # worker:
+  #   build: ./backend
+  #   env_file: .env
+  #   command: arq app.workers.arq_worker.WorkerSettings
+  #   depends_on:
+  #     postgres: { condition: service_healthy }
+  #     redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:

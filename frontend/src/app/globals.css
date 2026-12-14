@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased selection:bg-teal-100 selection:text-teal-950;
+}
+
+/* Precision engineering dot-grid for calibration zones */
+.bg-grid-dots {
+  background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.sheet {
+  @apply rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)];
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45;
+}
+
+.btn-primary {
+  @apply btn bg-ink text-white shadow-sm hover:bg-zinc-800;
+}
+
+.btn-signal {
+  @apply btn bg-signal text-white shadow-sm hover:bg-signal-dark;
+}
+
+.btn-ghost {
+  @apply btn border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-ink;
+}
+
+.kbd {
+  @apply inline-flex items-center justify-center rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 shadow-[0_1px_0_#e4e4e7];
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
