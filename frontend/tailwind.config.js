@@ -8,16 +8,25 @@ module.exports = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        canvas: "#FAFAFA",
+        canvas: "#F4F2EE",
         ink: {
-          DEFAULT: "#111113",
-          muted: "#52525B",
-          subtle: "#A1A1AA",
+          DEFAULT: "#141413",
+          muted: "#57534E",
+          subtle: "#A8A29E",
         },
         signal: {
-          DEFAULT: "#0D9488",
+          DEFAULT: "#0F766E",
           soft: "#CCFBF1",
-          dark: "#0F766E",
+          dark: "#115E59",
+        },
+        flare: {
+          DEFAULT: "#FF4D00",
+          soft: "#FFF1EC",
+          dark: "#DC3D00",
+        },
+        hairline: {
+          DEFAULT: "#E2DED6",
+          strong: "#C9C3B8",
         },
       },
       keyframes: {
@@ -26,7 +35,7 @@ module.exports = {
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "signal-flow": {
-          "0%": { strokeDashoffset: "24" },
+          "0%": { strokeDashoffset: "28" },
           "100%": { strokeDashoffset: "0" },
         },
         "slide-up": {
@@ -35,9 +44,9 @@ module.exports = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both",
-        "signal-flow": "signal-flow 1.4s linear infinite",
-        "slide-up": "slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "fade-up": "fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "signal-flow": "signal-flow 1.2s linear infinite",
+        "slide-up": "slide-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both",
       },
     },
   },

@@ -121,6 +121,7 @@ async def discovery_node(state: AgentState) -> dict:
             "ai_files": sorted(ai_files),
             "frameworks": sorted(frameworks),
             "component_count": len(components),
+            "components": [dict(c) for c in components[:12]],
         }
     )
     return {"components": components, "metrics": prev_metrics}

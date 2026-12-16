@@ -42,6 +42,12 @@ export const api = {
   createPrs: (auditRunId, strategy = "UNIFIED") =>
     request("/prs", { method: "POST", body: { audit_run_id: auditRunId, strategy, confirm: true } }),
   listPrs: (repoId) => request(repoId ? `/prs?repo_id=${repoId}` : "/prs"),
+  getPrDetails: (prId) => request(`/prs/${prId}/details`),
+  requestPrRevision: (prId, body, filePath) =>
+    request(`/prs/${prId}/comments`, {
+      method: "POST",
+      body: { body, file_path: filePath || null, trigger_revision: true },
+    }),
   listImpact: (repoId) => request(`/repos/${repoId}/impact`),
 
   // GitHub App onboarding

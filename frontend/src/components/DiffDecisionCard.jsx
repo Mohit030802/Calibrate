@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Clock, ExternalLink, GitMerge, GitPullRequest, X, XCircle } from "lucide-react";
 import { DOMAIN_LABELS, SeverityBadge } from "@/components/ui";
@@ -8,8 +9,14 @@ import { languageFor, parseUnifiedDiff } from "@/lib/diff";
 
 const DiffEditor = dynamic(() => import("@monaco-editor/react").then((m) => m.DiffEditor), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-xs text-zinc-400">Loading diff editor…</div>,
+  loading: () => <div className="grid h-full place-items-center font-mono text-xs text-stone-400">Loading diff editor…</div>,
 });
+
+const PR_BADGE = {
+  OPEN: { icon: GitPullRequest, cls: "bg-signal-soft text-signal", label: "Open" },
+  MERGED: { icon: GitMerge, cls: "bg-violet-100 text-violet-800", label: "Merged" },
+  CLOSED: { icon: XCircle, cls: "bg-canvas text-ink-muted", label: "Closed" },
+};
 
 function ImpactStrip({ impact = {} }) {
   const chips = [
@@ -21,20 +28,14 @@ function ImpactStrip({ impact = {} }) {
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       {chips.map(([k, v]) => (
-        <span key={k} className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-ink">
-          <span className="text-zinc-400">{k}: </span>
+        <span key={k} className="rounded-full border border-hairline bg-canvas px-2.5 py-0.5 font-mono text-[11px] text-ink">
+          <span className="text-ink-muted">{k}: </span>
           {v}
         </span>
       ))}
     </div>
   );
 }
-
-const PR_BADGE = {
-  OPEN: { icon: GitPullRequest, cls: "bg-teal-50 text-signal-dark ring-teal-200", label: "Open" },
-  MERGED: { icon: GitMerge, cls: "bg-violet-50 text-violet-700 ring-violet-200", label: "Merged" },
-  CLOSED: { icon: XCircle, cls: "bg-zinc-100 text-zinc-500 ring-zinc-200", label: "Closed" },
-};
 
 export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }) {
   const [feedback, setFeedback] = useState("");
@@ -81,41 +82,41 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
 
   return (
     <div className="sheet animate-fade-up overflow-hidden">
-      <div className="space-y-2 border-b border-zinc-200/80 p-5">
+      <div className="space-y-2 border-b border-hairline p-5">
         <div className="flex flex-wrap items-center gap-2">
           <SeverityBadge severity={finding.severity} />
-          <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
             {DOMAIN_LABELS[finding.category] || finding.category}
           </span>
-          <span className="ml-auto font-mono text-xs text-zinc-400">
+          <span className="ml-auto font-mono text-xs text-ink-muted">
             {finding.file_path}:{finding.line_start}–{finding.line_end}
           </span>
         </div>
 
-        <h2 className="text-base font-semibold text-ink">{finding.title || "Untitled finding"}</h2>
+        <h2 className="text-lg font-bold text-ink">{finding.title || "Untitled finding"}</h2>
         {finding.root_cause && (
-          <p className="text-sm leading-relaxed text-zinc-600">
-            <span className="font-medium text-ink">Cause: </span>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            <span className="font-semibold text-ink">Cause: </span>
             {finding.root_cause}
           </p>
         )}
         {finding.potential_failure && (
-          <p className="text-sm leading-relaxed text-zinc-600">
-            <span className="font-medium text-ink">Failure mode: </span>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            <span className="font-semibold text-ink">Failure mode: </span>
             {finding.potential_failure}
           </p>
         )}
         <ImpactStrip impact={finding.predicted_impact} />
       </div>
 
-      {/* Crisp light Monaco side-by-side diff */}
-      <div className="h-72 border-b border-zinc-200/80 bg-white">
+      {/* Embedded dark code well matching Spatial Canvas */}
+      <div className="h-72 border-b border-hairline bg-[#141413]">
         {finding.diff_patch || finding.original != null ? (
           <DiffEditor
             original={original}
             modified={modified}
             language={finding.language || languageFor(finding.file_path)}
-            theme="vs"
+            theme="vs-dark"
             options={{
               readOnly: true,
               renderSideBySide: true,
@@ -126,37 +127,44 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
             }}
           />
         ) : (
-          <div className="grid h-full place-items-center text-sm text-zinc-400">No unified diff attached.</div>
+          <div className="grid h-full place-items-center font-mono text-xs text-stone-400">
+            No unified diff attached — Gemini will generate a guarded patch when you create a PR.
+          </div>
         )}
       </div>
 
-      {/* Tactile decision dock (or PR status banner if already shipped) */}
-      <div className="space-y-3 bg-zinc-50/70 px-5 py-3.5">
+      {/* Decision dock or shipped PR status */}
+      <div className="space-y-3 bg-[#FAF9F6] px-5 py-3.5">
         {pr ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {(() => {
                 const s = PR_BADGE[pr.status] || PR_BADGE.OPEN;
                 const Icon = s.icon;
                 return (
-                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${s.cls}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>
                     <Icon size={12} /> PR #{pr.pr_number ?? "pending"} · {s.label}
                   </span>
                 );
               })()}
-              <span className="font-mono text-xs text-zinc-500">{pr.branch_name}</span>
-              <span className="font-mono text-[11px] text-zinc-400">({pr.iteration_count}/5 revisions)</span>
+              <span className="font-mono text-xs text-ink-muted">{pr.branch_name}</span>
+              <span className="font-mono text-[11px] text-ink-subtle">({pr.iteration_count}/5 revisions)</span>
             </div>
-            {repoFullName && pr.pr_number && (
-              <a
-                href={`https://github.com/${repoFullName}/pull/${pr.pr_number}`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-ghost py-1.5 text-xs"
-              >
-                View on GitHub <ExternalLink size={12} />
-              </a>
-            )}
+            <div className="flex items-center gap-2">
+              <Link href={`/prs?id=${pr.id}`} className="btn-flare py-1.5 text-xs">
+                Open in PR Studio
+              </Link>
+              {repoFullName && pr.pr_number && (
+                <a
+                  href={`https://github.com/${repoFullName}/pull/${pr.pr_number}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-ghost py-1.5 text-xs"
+                >
+                  GitHub <ExternalLink size={11} />
+                </a>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -173,7 +181,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                 }}
                 placeholder="Optional: explain why you're rejecting this patch… (Ctrl+Enter to confirm, Esc to cancel)"
                 rows={2}
-                className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-sm outline-none focus:border-ink"
+                className="w-full rounded-xl border border-hairline-strong bg-white p-2.5 text-sm outline-none focus:border-ink"
               />
             )}
             <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +191,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                 className={`btn text-xs ${
                   current === "ACCEPTED"
                     ? "bg-signal text-white"
-                    : "border border-teal-200 bg-teal-50 text-signal-dark hover:bg-teal-100"
+                    : "border border-teal-200 bg-signal-soft text-signal hover:bg-teal-100"
                 }`}
               >
                 <Check size={14} /> Accept <span className="kbd">A</span>
@@ -193,7 +201,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                 <button
                   disabled={busy}
                   onClick={() => decide("REJECTED", feedback || undefined)}
-                  className="btn bg-rose-600 text-xs text-white hover:bg-rose-700"
+                  className="btn bg-red-600 text-xs text-white hover:bg-red-700"
                 >
                   <X size={14} /> Confirm reject
                 </button>
@@ -203,8 +211,8 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                   onClick={() => setRejecting(true)}
                   className={`btn text-xs ${
                     current === "REJECTED"
-                      ? "bg-rose-600 text-white"
-                      : "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      ? "bg-red-600 text-white"
+                      : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
                   }`}
                 >
                   <X size={14} /> Reject <span className="kbd">R</span>
@@ -214,14 +222,12 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
               <button
                 disabled={busy}
                 onClick={() => decide("DEFERRED")}
-                className={`btn text-xs ${
-                  current === "DEFERRED" ? "bg-ink text-white" : "btn-ghost"
-                }`}
+                className={`btn text-xs ${current === "DEFERRED" ? "bg-ink text-white" : "btn-ghost"}`}
               >
                 <Clock size={14} /> Defer <span className="kbd">D</span>
               </button>
 
-              <span className="ml-auto hidden items-center gap-1.5 text-xs text-zinc-400 sm:inline-flex">
+              <span className="ml-auto hidden items-center gap-1.5 text-xs text-ink-muted sm:inline-flex">
                 Navigate <span className="kbd">J</span> <span className="kbd">K</span>
               </span>
             </div>

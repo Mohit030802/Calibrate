@@ -7,25 +7,30 @@
 }
 
 body {
-  @apply bg-canvas text-ink antialiased selection:bg-teal-100 selection:text-teal-950;
-}
-
-/* Precision engineering dot-grid for calibration zones */
-.bg-grid-dots {
-  background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
-  background-size: 20px 20px;
+  @apply bg-canvas text-ink antialiased selection:bg-flare-soft selection:text-flare;
+  background-image: radial-gradient(#cfcbc2 1.1px, transparent 1.1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
 }
 
 .sheet {
-  @apply rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)];
+  @apply rounded-2xl border border-hairline bg-white/95 shadow-[0_10px_30px_rgba(20,20,19,0.06)] backdrop-blur-md;
+}
+
+.hud-pill {
+  @apply inline-flex items-center gap-2 rounded-full border border-hairline bg-white/95 px-3.5 py-1.5 text-[13px] font-semibold text-ink shadow-[0_4px_16px_rgba(20,20,19,0.06)] backdrop-blur-md transition-all duration-150 hover:border-hairline-strong hover:bg-white;
 }
 
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45;
 }
 
 .btn-primary {
-  @apply btn bg-ink text-white shadow-sm hover:bg-zinc-800;
+  @apply btn bg-ink text-white shadow-sm hover:bg-stone-800;
+}
+
+.btn-flare {
+  @apply btn bg-flare text-white shadow-sm hover:bg-flare-dark;
 }
 
 .btn-signal {
@@ -33,11 +38,11 @@ body {
 }
 
 .btn-ghost {
-  @apply btn border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-ink;
+  @apply btn border border-hairline bg-white text-ink hover:border-ink hover:bg-stone-50;
 }
 
 .kbd {
-  @apply inline-flex items-center justify-center rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 shadow-[0_1px_0_#e4e4e7];
+  @apply inline-flex items-center justify-center rounded border border-hairline-strong bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted;
 }
 
 .tabular {
