@@ -4,12 +4,15 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Columns2,
   ExternalLink,
   GitMerge,
   GitPullRequest,
   Loader2,
   RefreshCw,
+  Rows2,
   Send,
+  WrapText,
   XCircle,
 } from "lucide-react";
 import { ErrorBanner } from "@/components/ui";
@@ -34,9 +37,14 @@ function PRStudioInner() {
   const requestedId = searchParams.get("id");
 
   const [prs, setPrs] = useState(null);
+  const [repos, setRepos] = useState([]);
+  const [repoFilter, setRepoFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState(requestedId);
   const [detail, setDetail] = useState(null);
   const [fileIdx, setFileIdx] = useState(0);
+  const [sideBySide, setSideBySide] = useState(true);
+  const [wordWrap, setWordWrap] = useState(true);
+  const [showOtherBots, setShowOtherBots] = useState(false);
   const [comment, setComment] = useState("");
   const [loadingList, setLoadingList] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -44,12 +52,15 @@ function PRStudioInner() {
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
 
+  const repoById = useMemo(() => Object.fromEntries(repos.map((r) => [r.id, r])), [repos]);
+
   const loadList = useCallback(async () => {
     setLoadingList(true);
     setError(null);
     try {
-      const list = await api.listPrs();
+      const [list, repoList] = await Promise.all([api.listPrs(), api.listRepos().catch(() => [])]);
       setPrs(list);
+      setRepos(repoList);
       setSelectedId((cur) => cur || requestedId || list[0]?.id || null);
     } catch (e) {
       setError(e.message);
@@ -57,6 +68,17 @@ function PRStudioInner() {
       setLoadingList(false);
     }
   }, [requestedId]);
+
+  const visiblePrs = useMemo(() => {
+    if (!prs) return null;
+    return repoFilter === "ALL" ? prs : prs.filter((p) => p.repo_id === repoFilter);
+  }, [prs, repoFilter]);
+
+  useEffect(() => {
+    if (visiblePrs && visiblePrs.length > 0 && !visiblePrs.some((p) => p.id === selectedId)) {
+      setSelectedId(visiblePrs[0].id);
+    }
+  }, [visiblePrs, selectedId]);
 
   useEffect(() => {
     loadList();
@@ -80,6 +102,26 @@ function PRStudioInner() {
   useEffect(() => {
     if (selectedId) loadDetail(selectedId);
   }, [selectedId, loadDetail]);
+
+  const isCalibrateBot = (c) => c.is_bot && c.author.toLowerCase().includes("calibrate");
+  const isThirdPartyBot = (c) => c.is_bot && !isCalibrateBot(c);
+
+  const visibleComments = useMemo(() => {
+    const all = detail?.comments || [];
+    return showOtherBots ? all : all.filter((c) => !isThirdPartyBot(c));
+  }, [detail, showOtherBots]);
+  const hiddenBotCount = (detail?.comments || []).filter(isThirdPartyBot).length;
+
+  function cleanCommentText(raw = "") {
+    return raw
+      .replace(/^\[[^\]]+\]:\s*#\S+.*$/gm, "") // strip hidden markdown ref links like [vc]: #raV7...
+      .replace(/<[^>]+>/g, " ") // strip raw HTML tags from bots
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1") // [label](url) -> label
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/_([^_]+)_/g, "$1")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
 
   const activeFile = detail?.files?.[fileIdx];
   const parsedDiff = useMemo(() => parseUnifiedDiff(activeFile?.patch || ""), [activeFile]);
@@ -113,7 +155,22 @@ function PRStudioInner() {
           </div>
           <h1 className="mt-0.5 text-3xl font-bold tracking-tight text-ink">In-App PR Studio</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {repos.length > 1 && (
+            <select
+              aria-label="Filter PRs by repository"
+              value={repoFilter}
+              onChange={(e) => setRepoFilter(e.target.value)}
+              className="hud-pill cursor-pointer py-1.5 font-mono text-xs"
+            >
+              <option value="ALL">All repositories ({prs?.length ?? 0})</option>
+              {repos.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.full_name}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             onClick={() => {
               loadList();
@@ -122,7 +179,7 @@ function PRStudioInner() {
             disabled={loadingList || loadingDetail}
             className="btn-ghost"
           >
-            <RefreshCw size={13} className={loadingList || loadingDetail ? "animate-spin" : ""} /> Refresh live GitHub state
+            <RefreshCw size={13} className={loadingList || loadingDetail ? "animate-spin" : ""} /> Refresh
           </button>
           {detail?.html_url && (
             <a href={detail.html_url} target="_blank" rel="noreferrer" className="btn-primary">
@@ -151,13 +208,16 @@ function PRStudioInner() {
         </div>
       )}
 
-      {prs && prs.length > 0 && (
+      {visiblePrs && visiblePrs.length > 0 && (
         <>
-          {/* Horizontal PR Selector Pills */}
+          {/* Horizontal PR Selector Pills with clear Repo Name + PR # */}
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {prs.map((p) => {
+            {visiblePrs.map((p) => {
               const s = STATUS_STYLE[p.status] || STATUS_STYLE.OPEN;
               const isSel = p.id === selectedId;
+              const repoFull = repoById[p.repo_id]?.full_name || "";
+              const repoShort = repoFull.split("/").pop() || "repo";
+              const cleanSlug = p.branch_name.replace(/^calibrate\/opt-[a-f0-9]+-\d*-?/i, "");
               return (
                 <button
                   key={p.id}
@@ -169,8 +229,15 @@ function PRStudioInner() {
                       : "border-hairline bg-white text-ink hover:border-ink"
                   }`}
                 >
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold ${
+                      isSel ? "bg-black/20 text-white" : "bg-canvas text-ink"
+                    }`}
+                  >
+                    {repoShort}
+                  </span>
                   <span className="font-mono">#{p.pr_number ?? "…"}</span>
-                  <span className="max-w-[180px] truncate">{p.branch_name.replace("calibrate/opt-", "")}</span>
+                  <span className="max-w-[160px] truncate opacity-90">{cleanSlug || p.branch_name}</span>
                   <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${isSel ? "bg-white/20 text-white" : s.cls}`}>
                     {p.iteration_count}/{MAX_ROUNDS}
                   </span>
@@ -228,18 +295,29 @@ function PRStudioInner() {
 
                 {/* Live GitHub Conversation Thread */}
                 <div className="border-t border-hairline pt-3">
-                  <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                    Review Thread ({detail.comments.length})
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                      Review Thread ({visibleComments.length})
+                    </span>
+                    {hiddenBotCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowOtherBots((s) => !s)}
+                        className="font-mono text-[10px] text-ink-muted underline decoration-hairline-strong hover:text-ink"
+                      >
+                        {showOtherBots ? "Hide CI bots" : `Show ${hiddenBotCount} CI bot${hiddenBotCount === 1 ? "" : "s"}`}
+                      </button>
+                    )}
                   </div>
-                  <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                    {detail.comments.length === 0 ? (
+                  <div className="max-h-64 space-y-2 overflow-y-auto overflow-x-hidden pr-1">
+                    {visibleComments.length === 0 ? (
                       <p className="text-xs text-ink-subtle">No review comments yet. Request a revision below.</p>
                     ) : (
-                      detail.comments.map((c) => (
+                      visibleComments.map((c) => (
                         <div
                           key={c.id}
                           className={`rounded-xl border p-3 text-xs leading-relaxed ${
-                            c.is_bot
+                            isCalibrateBot(c)
                               ? "border-hairline border-l-[3px] border-l-signal bg-white"
                               : "border-hairline bg-canvas"
                           }`}
@@ -248,14 +326,18 @@ function PRStudioInner() {
                             <span className="font-semibold text-ink">
                               {c.author}{" "}
                               {c.is_bot && (
-                                <span className="ml-1 rounded-full bg-signal-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-signal">
+                                <span
+                                  className={`ml-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold ${
+                                    isCalibrateBot(c) ? "bg-signal-soft text-signal" : "bg-stone-200 text-ink-muted"
+                                  }`}
+                                >
                                   Bot
                                 </span>
                               )}
                             </span>
                             {c.path && <span className="truncate font-mono text-[10px] text-ink-subtle">{c.path}</span>}
                           </div>
-                          <p className="whitespace-pre-wrap text-ink-muted">{c.body}</p>
+                          <p className="whitespace-pre-wrap break-words text-ink-muted">{cleanCommentText(c.body)}</p>
                         </div>
                       ))
                     )}
@@ -305,14 +387,33 @@ function PRStudioInner() {
                       </button>
                     ))}
                   </div>
-                  {detail.pr.last_commit_sha && (
-                    <span className="font-mono text-[11px] text-signal">
-                      HEAD: {detail.pr.last_commit_sha.slice(0, 8)}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSideBySide((s) => !s)}
+                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-mono text-[10.5px] text-ink-muted hover:border-ink hover:text-ink"
+                    >
+                      {sideBySide ? <Columns2 size={12} /> : <Rows2 size={12} />}
+                      {sideBySide ? "Split" : "Unified"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWordWrap((w) => !w)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] ${
+                        wordWrap ? "border-teal-200 bg-signal-soft text-signal" : "border-hairline bg-white text-ink-muted"
+                      }`}
+                    >
+                      <WrapText size={12} /> Wrap {wordWrap ? "On" : "Off"}
+                    </button>
+                    {detail.pr.last_commit_sha && (
+                      <span className="font-mono text-[11px] text-signal">
+                        HEAD: {detail.pr.last_commit_sha.slice(0, 8)}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="h-[500px] bg-[#141413]">
+                <div className="h-[calc(100vh-285px)] min-h-[460px] bg-[#141413]">
                   {activeFile?.patch ? (
                     <DiffEditor
                       original={parsedDiff.original}
@@ -321,10 +422,15 @@ function PRStudioInner() {
                       theme="vs-dark"
                       options={{
                         readOnly: true,
-                        renderSideBySide: true,
+                        renderSideBySide: sideBySide,
+                        wordWrap: wordWrap ? "on" : "off",
+                        diffWordWrap: wordWrap ? "on" : "off",
                         minimap: { enabled: false },
                         scrollBeyondLastLine: false,
-                        fontSize: 12,
+                        fontSize: 13,
+                        lineHeight: 21,
+                        padding: { top: 12, bottom: 12 },
+                        renderOverviewRuler: false,
                       }}
                     />
                   ) : (

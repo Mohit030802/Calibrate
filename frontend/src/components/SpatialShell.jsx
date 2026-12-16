@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -55,21 +54,19 @@ export default function SpatialShell({ children }) {
   const matchRepo = pathname.match(/^\/repos\/([^/]+)/);
   const activeRepoId = matchRepo ? matchRepo[1] : repos[0]?.id;
 
+  const isRepoWorkspace = pathname.startsWith("/repos/");
+  const isPrStudio = pathname.startsWith("/prs");
+  const isFullBleed = isRepoWorkspace || isPrStudio;
+
   const dockItems = [
     { href: "/", label: "Pipelines", icon: Layers, active: pathname === "/" },
     {
-      href: activeRepoId ? `/repos/${activeRepoId}?view=canvas` : "/onboard",
-      label: "Canvas",
+      href: activeRepoId ? `/repos/${activeRepoId}` : "/onboard",
+      label: "Workspace",
       icon: Network,
-      active: pathname.startsWith("/repos/") && !pathname.includes("queue"),
+      active: isRepoWorkspace,
     },
-    {
-      href: activeRepoId ? `/repos/${activeRepoId}?view=queue` : "/onboard",
-      label: "Diff Queue",
-      icon: SlidersHorizontal,
-      active: false,
-    },
-    { href: "/prs", label: "PR Studio", icon: GitPullRequest, active: pathname.startsWith("/prs") },
+    { href: "/prs", label: "PR Studio", icon: GitPullRequest, active: isPrStudio },
     { href: "/analytics", label: "Impact", icon: BarChart3, active: pathname.startsWith("/analytics") },
   ];
 
@@ -88,7 +85,11 @@ export default function SpatialShell({ children }) {
   return (
     <div className="min-h-screen pb-28">
       {/* Persistent Floating Top HUD */}
-      <header className="pointer-events-none sticky top-4 z-40 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5">
+      <header
+        className={`pointer-events-none sticky top-3 z-40 mx-auto flex flex-wrap items-center justify-between gap-3 px-5 ${
+          isFullBleed ? "w-full" : "max-w-7xl"
+        }`}
+      >
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <Link href="/" className="hud-pill">
             <CalibrateMark />
@@ -134,7 +135,7 @@ export default function SpatialShell({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto mt-6 max-w-7xl px-5">{children}</main>
+      <main className={`mx-auto mt-4 px-5 ${isFullBleed ? "w-full" : "max-w-7xl"}`}>{children}</main>
 
       {/* Persistent Floating Bottom Dock */}
       <nav

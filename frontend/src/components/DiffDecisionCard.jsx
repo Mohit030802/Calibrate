@@ -3,7 +3,20 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Clock, ExternalLink, GitMerge, GitPullRequest, X, XCircle } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Columns2,
+  ExternalLink,
+  GitMerge,
+  GitPullRequest,
+  Rows2,
+  WrapText,
+  X,
+  XCircle,
+} from "lucide-react";
 import { DOMAIN_LABELS, SeverityBadge } from "@/components/ui";
 import { languageFor, parseUnifiedDiff } from "@/lib/diff";
 
@@ -18,29 +31,13 @@ const PR_BADGE = {
   CLOSED: { icon: XCircle, cls: "bg-canvas text-ink-muted", label: "Closed" },
 };
 
-function ImpactStrip({ impact = {} }) {
-  const chips = [
-    ["Quality", impact.quality],
-    ["Latency", impact.latency_ms != null ? `${impact.latency_ms} ms` : null],
-    ["Cost / 1k", impact.cost_per_1k != null ? `$${impact.cost_per_1k}` : null],
-  ].filter(([, v]) => v != null);
-  if (!chips.length) return null;
-  return (
-    <div className="flex flex-wrap gap-2 pt-1">
-      {chips.map(([k, v]) => (
-        <span key={k} className="rounded-full border border-hairline bg-canvas px-2.5 py-0.5 font-mono text-[11px] text-ink">
-          <span className="text-ink-muted">{k}: </span>
-          {v}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }) {
   const [feedback, setFeedback] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sideBySide, setSideBySide] = useState(true);
+  const [wordWrap, setWordWrap] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const { original, modified } = useMemo(
     () => (finding.original != null ? finding : parseUnifiedDiff(finding.diff_patch)),
@@ -79,38 +76,90 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
   }, [rejecting, pr]);
 
   const current = finding.user_decision;
+  const impact = finding.predicted_impact || {};
 
   return (
-    <div className="sheet animate-fade-up overflow-hidden">
-      <div className="space-y-2 border-b border-hairline p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <SeverityBadge severity={finding.severity} />
-          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-            {DOMAIN_LABELS[finding.category] || finding.category}
-          </span>
-          <span className="ml-auto font-mono text-xs text-ink-muted">
-            {finding.file_path}:{finding.line_start}–{finding.line_end}
-          </span>
+    <div className="sheet animate-fade-up flex flex-col overflow-hidden">
+      {/* Compact, high-density header so code gets maximum vertical space */}
+      <div className="border-b border-hairline px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <SeverityBadge severity={finding.severity} />
+            <h2 className="truncate text-base font-bold text-ink">{finding.title || "Untitled finding"}</h2>
+            <span className="rounded-full bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink-muted">
+              {DOMAIN_LABELS[finding.category] || finding.category}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((o) => !o)}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            {detailsOpen ? "Hide details" : "Why & risk"}
+            {detailsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
         </div>
 
-        <h2 className="text-lg font-bold text-ink">{finding.title || "Untitled finding"}</h2>
-        {finding.root_cause && (
-          <p className="text-sm leading-relaxed text-ink-muted">
-            <span className="font-semibold text-ink">Cause: </span>
-            {finding.root_cause}
-          </p>
+        {/* 1-line summary when collapsed; full cause/risk when expanded */}
+        {!detailsOpen && finding.root_cause && (
+          <p className="mt-1 truncate text-xs text-ink-muted">{finding.root_cause}</p>
         )}
-        {finding.potential_failure && (
-          <p className="text-sm leading-relaxed text-ink-muted">
-            <span className="font-semibold text-ink">Failure mode: </span>
-            {finding.potential_failure}
-          </p>
+        {detailsOpen && (
+          <div className="mt-2.5 space-y-1.5 rounded-xl bg-canvas/70 p-3 text-xs leading-relaxed text-ink-muted">
+            {finding.root_cause && (
+              <p>
+                <span className="font-semibold text-ink">Cause: </span>
+                {finding.root_cause}
+              </p>
+            )}
+            {finding.potential_failure && (
+              <p>
+                <span className="font-semibold text-ink">Failure mode: </span>
+                {finding.potential_failure}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {impact.quality && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-ink">Quality: {impact.quality}</span>}
+              {impact.latency_ms != null && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-signal">Latency: {impact.latency_ms} ms</span>}
+              {impact.cost_per_1k != null && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-signal">Cost/1k: ${impact.cost_per_1k}</span>}
+            </div>
+          </div>
         )}
-        <ImpactStrip impact={finding.predicted_impact} />
       </div>
 
-      {/* Embedded dark code well matching Spatial Canvas */}
-      <div className="h-72 border-b border-hairline bg-[#141413]">
+      {/* Code toolbar: file path + Split/Unified + Word-wrap toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1B1B19] px-4 py-2 text-xs text-stone-300">
+        <span className="font-mono text-[11.5px] text-stone-200">
+          {finding.file_path}
+          <span className="text-stone-500">:{finding.line_start}–{finding.line_end}</span>
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSideBySide((s) => !s)}
+            className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 font-mono text-[10.5px] text-stone-200 transition hover:bg-white/20"
+            title="Switch between side-by-side and unified inline diff"
+          >
+            {sideBySide ? <Columns2 size={12} /> : <Rows2 size={12} />}
+            {sideBySide ? "Split" : "Unified"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setWordWrap((w) => !w)}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10.5px] transition ${
+              wordWrap ? "bg-teal-600/30 text-teal-300" : "bg-white/10 text-stone-400 hover:text-stone-200"
+            }`}
+            title="Toggle line wrapping to eliminate horizontal scrolling"
+          >
+            <WrapText size={12} /> Wrap {wordWrap ? "On" : "Off"}
+          </button>
+        </div>
+      </div>
+
+      {/* Tall, full-readability Monaco Diff Stage */}
+      <div className="h-[calc(100vh-310px)] min-h-[420px] bg-[#141413]">
         {finding.diff_patch || finding.original != null ? (
           <DiffEditor
             original={original}
@@ -119,22 +168,30 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
             theme="vs-dark"
             options={{
               readOnly: true,
-              renderSideBySide: true,
+              renderSideBySide: sideBySide,
+              wordWrap: wordWrap ? "on" : "off",
+              diffWordWrap: wordWrap ? "on" : "off",
               minimap: { enabled: false },
               scrollBeyondLastLine: false,
-              fontSize: 12,
+              fontSize: 13,
+              lineHeight: 21,
+              padding: { top: 12, bottom: 12 },
               lineNumbersMinChars: 3,
+              renderOverviewRuler: false,
             }}
           />
         ) : (
-          <div className="grid h-full place-items-center font-mono text-xs text-stone-400">
-            No unified diff attached — Gemini will generate a guarded patch when you create a PR.
+          <div className="grid h-full place-items-center px-6 text-center font-mono text-xs text-stone-400">
+            <div>
+              <div className="text-stone-200">No static diff preview attached</div>
+              <div className="mt-1 text-stone-500">Accept this finding and Gemini will synthesize a diff-guarded patch when creating the PR.</div>
+            </div>
           </div>
         )}
       </div>
 
       {/* Decision dock or shipped PR status */}
-      <div className="space-y-3 bg-[#FAF9F6] px-5 py-3.5">
+      <div className="space-y-2.5 border-t border-hairline bg-[#FAF9F6] px-5 py-3">
         {pr ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
