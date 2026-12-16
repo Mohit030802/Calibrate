@@ -47,6 +47,6 @@ export const api = {
   // GitHub App onboarding
   getInstallUrl: () => request("/github/install-url"),
   listInstallations: () => request("/github/installations"),
-  listInstallationRepos: (installationId) =>
-    request(`/github/installations/${installationId}/repositories`),
+  listInstallationRepos: (installationId, refresh = false) =>
+    request(`/github/installations/${installationId}/repositories${refresh ? "?refresh=true" : ""}`),
 };

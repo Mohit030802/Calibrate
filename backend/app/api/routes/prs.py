@@ -33,11 +33,14 @@ async def create_prs(
             .where(
                 Finding.audit_run_id == body.audit_run_id,
                 Finding.user_decision == UserDecision.ACCEPTED.value,
+                Finding.pr_id.is_(None),
             )
         )
     ).scalar_one()
     if accepted == 0:
-        raise HTTPException(status.HTTP_409_CONFLICT, "No accepted findings to apply")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "No new accepted findings to apply (all accepted findings already have PRs)"
+        )
     job = await redis.enqueue_job("create_prs", str(body.audit_run_id), body.strategy)
     return PRCreateResponse(job_id=job.job_id if job else "", strategy=body.strategy, finding_count=accepted)
 

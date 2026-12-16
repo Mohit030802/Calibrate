@@ -56,12 +56,25 @@ export default function OnboardPage() {
     loadInstallations();
   }, [loadInstallations]);
 
+  const loadRepos = useCallback(async (instId, refresh = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await api.listInstallationRepos(instId, refresh);
+      setRepos(list);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!installation) return;
     setRepos([]);
     setSelected({});
-    api.listInstallationRepos(installation.id).then(setRepos).catch((e) => setError(e.message));
-  }, [installation]);
+    loadRepos(installation.id, false);
+  }, [installation, loadRepos]);
 
   const filtered = useMemo(
     () => repos.filter((r) => r.full_name.toLowerCase().includes(query.toLowerCase())),
@@ -182,6 +195,30 @@ export default function OnboardPage() {
               ))}
             </select>
           )}
+
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-xs">
+            <span className="text-zinc-600">Missing a repository? Grant Calibrate access on GitHub, then refresh.</span>
+            <div className="flex items-center gap-2">
+              {installation && (
+                <a
+                  href={installation.html_url || `https://github.com/settings/installations/${installation.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-signal-dark hover:underline"
+                >
+                  Configure on GitHub <ExternalLink size={12} />
+                </a>
+              )}
+              <button
+                type="button"
+                disabled={loading || !installation}
+                onClick={() => loadRepos(installation.id, true)}
+                className="btn-ghost px-2 py-1 text-xs"
+              >
+                <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> Refresh
+              </button>
+            </div>
+          </div>
 
           <div className="relative mb-3">
             <Search size={14} className="absolute left-3 top-2.5 text-zinc-400" />

@@ -11,9 +11,11 @@ _REFRESH_MARGIN_SECONDS = 120
 _cache: dict[int, tuple[str, float]] = {}  # installation_id -> (token, expires_epoch)
 
 
-async def get_installation_token(installation_id: int, *, client: httpx.AsyncClient | None = None) -> str:
-    """Return a valid installation token, minting a new one when near expiry."""
-    cached = _cache.get(installation_id)
+async def get_installation_token(
+    installation_id: int, *, client: httpx.AsyncClient | None = None, force_refresh: bool = False
+) -> str:
+    """Return a valid installation token, minting a new one when near expiry or forced."""
+    cached = None if force_refresh else _cache.get(installation_id)
     if cached and cached[1] - time.time() > _REFRESH_MARGIN_SECONDS:
         return cached[0]
 

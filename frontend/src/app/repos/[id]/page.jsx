@@ -20,6 +20,7 @@ export default function RepoTriagePage() {
   const { id } = useParams();
   const [repo, setRepo] = useState(null);
   const [report, setReport] = useState(null);
+  const [prById, setPrById] = useState({});
   const [selectedId, setSelectedId] = useState(null);
   const [filter, setFilter] = useState("ALL");
   const [error, setError] = useState(null);
@@ -30,8 +31,13 @@ export default function RepoTriagePage() {
 
   const load = useCallback(async () => {
     try {
-      const [r, audits] = await Promise.all([api.getRepo(id), api.listAudits(id)]);
+      const [r, audits, prs] = await Promise.all([
+        api.getRepo(id),
+        api.listAudits(id),
+        api.listPrs(id).catch(() => []),
+      ]);
       setRepo(r);
+      setPrById(Object.fromEntries(prs.map((p) => [p.id, p])));
       setReport(audits.length ? await api.getAuditReport(audits[0].id) : null);
     } catch (e) {
       setError(e.message);
@@ -61,19 +67,35 @@ export default function RepoTriagePage() {
 
   const selected = findings.find((f) => f.id === selectedId) ?? findings[0];
   const all = report?.findings ?? [];
-  const accepted = all.filter((f) => f.user_decision === "ACCEPTED");
+  const accepted = all.filter((f) => f.user_decision === "ACCEPTED" && !f.pr_id);
+  const shippedCount = all.filter((f) => !!f.pr_id).length;
   const decided = all.filter((f) => f.user_decision !== "PENDING").length;
 
   const onDecide = useCallback(
     async (findingId, decision, feedback) => {
+      // Optimistic update so keyboard triage feels instant
+      setReport((prev) =>
+        prev
+          ? {
+              ...prev,
+              findings: prev.findings.map((f) =>
+                f.id === findingId ? { ...f, user_decision: decision, decision_feedback: feedback ?? null } : f
+              ),
+            }
+          : prev
+      );
+      const idx = findings.findIndex((f) => f.id === findingId);
+      const next =
+        findings.slice(idx + 1).find((f) => f.user_decision === "PENDING") ||
+        findings.slice(0, idx).find((f) => f.user_decision === "PENDING");
+      if (next) setSelectedId(next.id);
+
       try {
         await api.decideFinding(findingId, decision, feedback);
         await load();
-        const idx = findings.findIndex((f) => f.id === findingId);
-        const next = findings.slice(idx + 1).find((f) => f.user_decision === "PENDING");
-        if (next) setSelectedId(next.id);
       } catch (e) {
         setError(e.message);
+        await load();
       }
     },
     [load, findings]
@@ -81,18 +103,35 @@ export default function RepoTriagePage() {
 
   useEffect(() => {
     function onKey(e) {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+      if (confirmOpen) {
+        if (e.key === "Escape") setConfirmOpen(false);
+        return;
+      }
+      const tag = e.target.tagName;
+      const isMonacoReadOnly = tag === "TEXTAREA" && e.target.classList?.contains("inputarea");
+      if ((["INPUT", "SELECT"].includes(tag) || (tag === "TEXTAREA" && !isMonacoReadOnly)) || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
       if (!selected) return;
       const idx = findings.findIndex((f) => f.id === selected.id);
       const k = e.key.toLowerCase();
-      if (k === "j") setSelectedId(findings[Math.min(idx + 1, findings.length - 1)].id);
-      else if (k === "k") setSelectedId(findings[Math.max(idx - 1, 0)].id);
-      else if (k === "a") onDecide(selected.id, "ACCEPTED");
-      else if (k === "d") onDecide(selected.id, "DEFERRED");
+      if (k === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedId(findings[Math.min(idx + 1, findings.length - 1)].id);
+      } else if (k === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedId(findings[Math.max(idx - 1, 0)].id);
+      } else if (k === "a" && !selected.pr_id) {
+        e.preventDefault();
+        onDecide(selected.id, "ACCEPTED");
+      } else if (k === "d" && !selected.pr_id) {
+        e.preventDefault();
+        onDecide(selected.id, "DEFERRED");
+      }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selected, findings, onDecide]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [selected, findings, onDecide, confirmOpen]);
 
   async function runAudit() {
     setError(null);
@@ -110,7 +149,8 @@ export default function RepoTriagePage() {
     try {
       await api.createPrs(report.run.id, strategy);
       setConfirmOpen(false);
-      setNotice("PR job queued. Track progress on the Pull Requests tab.");
+      setNotice("PR job queued. Track progress on the Pull Requests tab (or refresh here in a few seconds).");
+      setTimeout(load, 4000);
     } catch (e) {
       setError(e.message);
       setConfirmOpen(false);
@@ -221,6 +261,7 @@ export default function RepoTriagePage() {
             <ul className="max-h-[70vh] space-y-1.5 overflow-y-auto pr-1">
               {findings.map((f) => {
                 const isSelected = selected?.id === f.id;
+                const linkedPr = f.pr_id ? prById[f.pr_id] : null;
                 return (
                   <li key={f.id}>
                     <button
@@ -231,9 +272,15 @@ export default function RepoTriagePage() {
                           : "border-zinc-200/80 bg-white/60 hover:border-zinc-300 hover:bg-white"
                       }`}
                     >
-                      <div className="mb-1.5 flex items-center justify-between">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
                         <SeverityBadge severity={f.severity} />
-                        <span className={`h-2 w-2 rounded-full ${DECISION_DOT[f.user_decision]}`} title={f.user_decision} />
+                        {linkedPr ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-signal-dark ring-1 ring-inset ring-teal-200">
+                            PR #{linkedPr.pr_number} · {linkedPr.status.toLowerCase()}
+                          </span>
+                        ) : (
+                          <span className={`h-2 w-2 rounded-full ${DECISION_DOT[f.user_decision]}`} title={f.user_decision} />
+                        )}
                       </div>
                       <div className="text-xs font-semibold text-ink">{f.title || f.file_path}</div>
                       <div className="mt-0.5 truncate font-mono text-[11px] text-zinc-400">{f.file_path}</div>
@@ -244,7 +291,15 @@ export default function RepoTriagePage() {
             </ul>
           </div>
 
-          {selected && <DiffDecisionCard key={selected.id} finding={selected} onDecide={onDecide} />}
+          {selected && (
+            <DiffDecisionCard
+              key={selected.id}
+              finding={selected}
+              pr={selected.pr_id ? prById[selected.pr_id] : null}
+              repoFullName={repo?.full_name}
+              onDecide={onDecide}
+            />
+          )}
         </div>
       )}
 

@@ -104,7 +104,7 @@ async def _generate_patched_file(finding: Finding, original_content: str) -> str
         f"Current file content:\n```\n{redact_secrets(original_content)}\n```"
     )
 
-    for model_name in (settings.gemini_fast_model, settings.gemini_reasoning_model):
+    for model_name in (settings.gemini_reasoning_model, settings.gemini_fast_model):
         try:
             llm = ChatGoogleGenerativeAI(
                 model=model_name,

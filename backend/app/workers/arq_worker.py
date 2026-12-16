@@ -13,9 +13,20 @@ from sqlalchemy import select
 from app.agents.graph import compile_graph
 from app.core.config import get_settings
 from app.core.database import dispose_engine, get_session_factory
-from app.models import AuditRun, ConnectedRepo, Finding, PRStatus, PullRequest, RunStatus, UserDecision
+from app.models import (
+    AuditRun,
+    ConnectedRepo,
+    Finding,
+    ImpactSnapshot,
+    PRStatus,
+    PullRequest,
+    RunStatus,
+    RunType,
+    UserDecision,
+)
 from app.services.github_auth import get_installation_token
 from app.services.github_mcp import GitHubMCPClient
+from app.services.pr_iterator import apply_review_feedback, parse_review_webhook, post_pr_comment
 from app.services.pr_publisher import commit_push_and_open_pr, make_branch_name
 from app.services.sandbox import LocalEphemeralSandboxRunner, ephemeral_workspace
 
@@ -224,13 +235,179 @@ async def create_prs(ctx: dict[str, Any], audit_run_id: str, strategy: str) -> d
 
 
 async def iterate_pr(ctx: dict[str, Any], event: str, payload: dict) -> dict:
-    """Handle review comments on calibrate/opt-* branches (FR-6). TODO(Phase 3)."""
-    return {"event": event, "status": "not_implemented"}
+    """Handle review comments on calibrate/opt-* branches (FR-6)."""
+    parsed = parse_review_webhook(event, payload)
+    if parsed is None:
+        logger.info("iterate_pr ignored event=%s action=%s (no actionable body)", event, payload.get("action"))
+        return {"event": event, "status": "ignored"}
+    if parsed.sender_is_bot:
+        logger.info("iterate_pr ignored bot comment from %s", parsed.sender_login)
+        return {"event": event, "status": "ignored_bot"}
+
+    settings = get_settings()
+    session_factory = get_session_factory()
+
+    async with session_factory() as db:
+        repo = (
+            await db.execute(select(ConnectedRepo).where(ConnectedRepo.full_name == parsed.repo_full_name))
+        ).scalar_one_or_none()
+        if repo is None:
+            logger.info("iterate_pr skipped: repo %s not connected", parsed.repo_full_name)
+            return {"event": event, "status": "repo_not_connected"}
+
+        pr = (
+            await db.execute(
+                select(PullRequest).where(
+                    PullRequest.repo_id == repo.id,
+                    PullRequest.pr_number == parsed.pr_number,
+                )
+            )
+        ).scalar_one_or_none()
+        if pr is None or pr.status != PRStatus.OPEN.value or not pr.branch_name.startswith(settings.branch_prefix):
+            logger.info(
+                "iterate_pr skipped: %s#%d not an open Calibrate PR (found=%s)",
+                parsed.repo_full_name,
+                parsed.pr_number,
+                pr.status if pr else None,
+            )
+            return {"event": event, "status": "not_calibrate_pr"}
+
+        linked_findings = list(
+            (await db.execute(select(Finding).where(Finding.pr_id == pr.id))).scalars()
+        )
+        pr_id = pr.id
+        branch_name = pr.branch_name
+        iteration_count = pr.iteration_count
+        installation_id = repo.installation_id
+        target_file = parsed.file_path or (linked_findings[0].file_path if linked_findings else None)
+
+    token = await get_installation_token(installation_id)
+
+    # FR-6.3 convergence ceiling
+    if iteration_count >= settings.max_revision_rounds:
+        await post_pr_comment(
+            parsed.repo_full_name,
+            parsed.pr_number,
+            f"Calibrate has reached its **{settings.max_revision_rounds}/{settings.max_revision_rounds}** automated revision ceiling on this PR. Handing off to human review.",
+            token,
+        )
+        return {"status": "halted_max_rounds", "pr_number": parsed.pr_number}
+
+    if not target_file:
+        await post_pr_comment(
+            parsed.repo_full_name,
+            parsed.pr_number,
+            "Please leave an inline review comment on the file you want adjusted, or mention the file path.",
+            token,
+        )
+        return {"status": "no_target_file", "pr_number": parsed.pr_number}
+
+    async with ephemeral_workspace(ctx["sandbox"], parsed.repo_full_name, branch_name, token) as ws:
+        new_sha, reply = await apply_review_feedback(
+            ws,
+            ctx["sandbox"],
+            branch_name=branch_name,
+            target_file=target_file,
+            reviewer_comment=parsed.comment_body,
+            token=token,
+        )
+
+    new_round = iteration_count
+    if new_sha:
+        new_round = iteration_count + 1
+        async with session_factory() as db:
+            pr_row = await db.get(PullRequest, pr_id)
+            if pr_row is not None:
+                pr_row.iteration_count = new_round
+                pr_row.last_commit_sha = new_sha
+                await db.commit()
+        reply_body = f"{reply}\n\n_Commit `{new_sha[:8]}` pushed to `{branch_name}` · Revision **{new_round}/{settings.max_revision_rounds}**_"
+    else:
+        reply_body = reply
+
+    await post_pr_comment(parsed.repo_full_name, parsed.pr_number, reply_body, token)
+    logger.info("iterate_pr %s#%d updated=%s round=%d", parsed.repo_full_name, parsed.pr_number, bool(new_sha), new_round)
+    return {"status": "updated" if new_sha else "no_change", "pr_number": parsed.pr_number, "round": new_round}
 
 
 async def post_merge_rescan(ctx: dict[str, Any], payload: dict) -> dict:
-    """Re-scan target branch HEAD after a merge (FR-7.2). TODO(Phase 3)."""
-    return {"status": "not_implemented"}
+    """Re-scan target branch HEAD after a Calibrate PR is merged & record ImpactSnapshot (FR-7.2)."""
+    pr_payload = payload.get("pull_request") or {}
+    repo_full_name = (payload.get("repository") or {}).get("full_name")
+    pr_number = pr_payload.get("number")
+    base_branch = (pr_payload.get("base") or {}).get("ref")
+    merged = bool(pr_payload.get("merged"))
+
+    if not repo_full_name or not pr_number:
+        return {"status": "ignored"}
+
+    session_factory = get_session_factory()
+    async with session_factory() as db:
+        repo = (
+            await db.execute(select(ConnectedRepo).where(ConnectedRepo.full_name == repo_full_name))
+        ).scalar_one_or_none()
+        if repo is None:
+            return {"status": "repo_not_connected"}
+
+        pr = (
+            await db.execute(
+                select(PullRequest).where(PullRequest.repo_id == repo.id, PullRequest.pr_number == pr_number)
+            )
+        ).scalar_one_or_none()
+        if pr is not None:
+            pr.status = PRStatus.MERGED.value if merged else PRStatus.CLOSED.value
+            await db.commit()
+
+        if not merged:
+            return {"status": "pr_closed", "pr_number": pr_number}
+
+        pre_run = (
+            await db.execute(
+                select(AuditRun)
+                .where(
+                    AuditRun.repo_id == repo.id,
+                    AuditRun.run_type == RunType.PRE_MERGE.value,
+                    AuditRun.status == RunStatus.COMPLETED.value,
+                )
+                .order_by(AuditRun.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+        post_run = AuditRun(
+            repo_id=repo.id,
+            run_type=RunType.POST_MERGE.value,
+            commit_sha=pr_payload.get("merge_commit_sha") or ("0" * 40),
+            status=RunStatus.QUEUED.value,
+        )
+        db.add(post_run)
+        await db.commit()
+        post_run_id = post_run.id
+        repo_id = repo.id
+        pre_run_id = pre_run.id if pre_run else None
+        pre_score = (pre_run.health_score or 0) if pre_run else 0
+        branch = base_branch or repo.default_branch
+
+    # Run the full Phase 1 audit against the merged target branch HEAD
+    res = await run_audit(ctx, str(post_run_id), str(repo_id), branch)
+    post_score = res.get("health_score") or 0
+
+    if pre_run_id is not None:
+        async with session_factory() as db:
+            db.add(
+                ImpactSnapshot(
+                    repo_id=repo_id,
+                    pre_run_id=pre_run_id,
+                    post_run_id=post_run_id,
+                    delta_health_score=post_score - pre_score,
+                    delta_cost_per_k=0.0,
+                    delta_latency_ms=0.0,
+                )
+            )
+            await db.commit()
+
+    logger.info("post_merge_rescan %s#%d pre=%d post=%d", repo_full_name, pr_number, pre_score, post_score)
+    return {"status": "completed", "pr_number": pr_number, "delta_health_score": post_score - pre_score}
 
 
 class WorkerSettings:
