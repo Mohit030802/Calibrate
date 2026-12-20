@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # Infrastructure
     database_url: str = "postgresql+asyncpg://calibrate:calibrate@localhost:5432/calibrate"
     redis_url: str = "redis://localhost:6379/0"
+    worker_poll_delay_seconds: float = 3.0
+    worker_health_check_interval: int = 3600
 
     # GitHub App
     github_app_id: str = ""

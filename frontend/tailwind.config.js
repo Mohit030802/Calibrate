@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: ["./src/**/*.{js,jsx}"],
   theme: {
     extend: {
@@ -8,25 +9,29 @@ module.exports = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        canvas: "#F4F2EE",
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
+        surface: {
+          DEFAULT: "rgb(var(--surface) / <alpha-value>)",
+          subtle: "rgb(var(--surface-subtle) / <alpha-value>)",
+        },
         ink: {
-          DEFAULT: "#141413",
-          muted: "#57534E",
-          subtle: "#A8A29E",
+          DEFAULT: "rgb(var(--ink) / <alpha-value>)",
+          muted: "rgb(var(--ink-muted) / <alpha-value>)",
+          subtle: "rgb(var(--ink-subtle) / <alpha-value>)",
         },
         signal: {
-          DEFAULT: "#0F766E",
-          soft: "#CCFBF1",
-          dark: "#115E59",
+          DEFAULT: "rgb(var(--signal) / <alpha-value>)",
+          soft: "rgb(var(--signal-soft) / <alpha-value>)",
+          dark: "rgb(var(--signal-dark) / <alpha-value>)",
         },
         flare: {
-          DEFAULT: "#FF4D00",
-          soft: "#FFF1EC",
-          dark: "#DC3D00",
+          DEFAULT: "rgb(var(--flare) / <alpha-value>)",
+          soft: "rgb(var(--flare-soft) / <alpha-value>)",
+          dark: "rgb(var(--flare-dark) / <alpha-value>)",
         },
         hairline: {
-          DEFAULT: "#E2DED6",
-          strong: "#C9C3B8",
+          DEFAULT: "rgb(var(--hairline) / <alpha-value>)",
+          strong: "rgb(var(--hairline-strong) / <alpha-value>)",
         },
       },
       keyframes: {

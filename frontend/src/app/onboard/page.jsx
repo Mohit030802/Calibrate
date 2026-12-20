@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, ExternalLink, Github, Loader2, Lock, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, Building2, Check, ExternalLink, Github, Loader2, Lock, RefreshCw, Search } from "lucide-react";
+import Dropdown from "@/components/Dropdown";
 import { ErrorBanner } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -135,10 +136,10 @@ export default function OnboardPage() {
               key={s.n}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs transition-colors ${
                 active
-                  ? "border-ink bg-white font-semibold text-ink shadow-sm"
+                  ? "border-ink bg-surface font-semibold text-ink shadow-sm"
                   : done
-                    ? "border-teal-200 bg-teal-50/80 text-signal"
-                    : "border-hairline bg-white/60 text-ink-subtle"
+                    ? "border-teal-200 bg-teal-50/80 text-signal dark:border-teal-800/70 dark:bg-teal-950/50"
+                    : "border-hairline bg-surface/60 text-ink-subtle"
               }`}
             >
               <span className="font-mono text-[11px]">{done ? <Check size={12} /> : s.n}</span>
@@ -153,7 +154,7 @@ export default function OnboardPage() {
       {step === 0 && (
         <div className="sheet animate-fade-up p-6">
           <div className="mb-3 flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-white">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-canvas">
               <Github size={17} />
             </span>
             <div>
@@ -167,7 +168,7 @@ export default function OnboardPage() {
                 Open GitHub App installer <ExternalLink size={14} />
               </a>
             ) : (
-              <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
                 Set <code className="font-mono font-semibold">GITHUB_APP_SLUG</code> in <code className="font-mono">.env</code> and restart the API.
               </span>
             )}
@@ -181,17 +182,20 @@ export default function OnboardPage() {
       {step === 1 && (
         <div className="sheet animate-fade-up space-y-3 p-6">
           {installations.length > 1 && (
-            <select
-              className="w-full rounded-xl border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-ink"
-              value={installation?.id}
-              onChange={(e) => setInstallation(installations.find((i) => i.id === Number(e.target.value)))}
-            >
-              {installations.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.account} ({i.account_type})
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              ariaLabel="Select GitHub installation"
+              variant="field"
+              value={installation?.id ?? ""}
+              onChange={(val) => setInstallation(installations.find((i) => i.id === Number(val)))}
+              icon={Building2}
+              placeholder="Select GitHub account…"
+              options={installations.map((i) => ({
+                value: i.id,
+                label: i.account,
+                badge: i.account_type,
+                icon: Building2,
+              }))}
+            />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-xs">
@@ -224,7 +228,7 @@ export default function OnboardPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter repositories…"
-              className="w-full rounded-xl border border-hairline bg-canvas/60 py-2 pl-9 pr-3 text-sm outline-none focus:border-ink focus:bg-white"
+              className="w-full rounded-xl border border-hairline bg-canvas/60 py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-ink focus:bg-surface"
             />
           </div>
 
@@ -307,7 +311,7 @@ export default function OnboardPage() {
                 value={include}
                 onChange={(e) => setInclude(e.target.value)}
                 placeholder="Leave blank to scan entire repo"
-                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
+                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs text-ink outline-none placeholder:text-ink-subtle focus:border-ink focus:bg-surface"
               />
             </div>
             <div>
@@ -321,7 +325,7 @@ export default function OnboardPage() {
                       key={p}
                       onClick={() => togglePreset(exclude, setExclude, p)}
                       className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
-                        on ? "border-ink bg-ink text-white" : "border-hairline text-ink-muted hover:border-ink"
+                        on ? "border-ink bg-ink text-canvas" : "border-hairline text-ink-muted hover:border-ink"
                       }`}
                     >
                       − {p}
@@ -333,7 +337,7 @@ export default function OnboardPage() {
                 rows={3}
                 value={exclude}
                 onChange={(e) => setExclude(e.target.value)}
-                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
+                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs text-ink outline-none placeholder:text-ink-subtle focus:border-ink focus:bg-surface"
               />
             </div>
           </div>
@@ -369,7 +373,7 @@ export default function OnboardPage() {
                 placeholder={label}
                 value={form[k]}
                 onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                className="rounded-xl border border-hairline bg-canvas/60 px-3 py-2 text-sm outline-none focus:border-ink focus:bg-white"
+                className="rounded-xl border border-hairline bg-canvas/60 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-ink focus:bg-surface"
               />
             ))}
             <button

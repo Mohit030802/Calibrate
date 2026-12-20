@@ -4,21 +4,55 @@
 
 :root {
   color-scheme: light;
+  --canvas: 244 242 238;
+  --surface: 255 255 255;
+  --surface-subtle: 250 249 246;
+  --ink: 20 20 19;
+  --ink-muted: 87 83 78;
+  --ink-subtle: 168 162 158;
+  --signal: 15 118 110;
+  --signal-soft: 204 251 241;
+  --signal-dark: 17 94 89;
+  --flare: 255 77 0;
+  --flare-soft: 255 241 236;
+  --flare-dark: 220 61 0;
+  --hairline: 226 222 214;
+  --hairline-strong: 201 195 184;
+  --dot-color: #cfcbc2;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: 15 15 14;
+  --surface: 24 24 22;
+  --surface-subtle: 31 30 28;
+  --ink: 245 243 239;
+  --ink-muted: 168 162 158;
+  --ink-subtle: 120 113 108;
+  --signal: 45 212 191;
+  --signal-soft: 19 78 74;
+  --signal-dark: 20 184 166;
+  --flare: 255 98 31;
+  --flare-soft: 67 20 7;
+  --flare-dark: 234 75 8;
+  --hairline: 43 41 38;
+  --hairline-strong: 68 64 60;
+  --dot-color: #272522;
 }
 
 body {
-  @apply bg-canvas text-ink antialiased selection:bg-flare-soft selection:text-flare;
-  background-image: radial-gradient(#cfcbc2 1.1px, transparent 1.1px);
+  @apply bg-canvas text-ink antialiased transition-colors duration-200 selection:bg-flare-soft selection:text-flare;
+  background-image: radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
   background-size: 24px 24px;
   background-attachment: fixed;
 }
 
 .sheet {
-  @apply rounded-2xl border border-hairline bg-white/95 shadow-[0_10px_30px_rgba(20,20,19,0.06)] backdrop-blur-md;
+  @apply rounded-2xl border border-hairline bg-surface/95 shadow-[0_10px_30px_rgba(20,20,19,0.06)] backdrop-blur-md dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)];
 }
 
 .hud-pill {
-  @apply inline-flex items-center gap-2 rounded-full border border-hairline bg-white/95 px-3.5 py-1.5 text-[13px] font-semibold text-ink shadow-[0_4px_16px_rgba(20,20,19,0.06)] backdrop-blur-md transition-all duration-150 hover:border-hairline-strong hover:bg-white;
+  @apply inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/95 px-3.5 py-1.5 text-[13px] font-semibold text-ink shadow-[0_4px_16px_rgba(20,20,19,0.06)] backdrop-blur-md transition-all duration-150 hover:border-hairline-strong hover:bg-surface dark:shadow-[0_4px_18px_rgba(0,0,0,0.4)];
 }
 
 .btn {
@@ -26,7 +60,7 @@ body {
 }
 
 .btn-primary {
-  @apply btn bg-ink text-white shadow-sm hover:bg-stone-800;
+  @apply btn bg-ink text-canvas shadow-sm hover:opacity-90;
 }
 
 .btn-flare {
@@ -34,11 +68,11 @@ body {
 }
 
 .btn-signal {
-  @apply btn bg-signal text-white shadow-sm hover:bg-signal-dark;
+  @apply btn bg-signal text-white shadow-sm hover:bg-signal-dark dark:text-[#082F2C];
 }
 
 .btn-ghost {
-  @apply btn border border-hairline bg-white text-ink hover:border-ink hover:bg-stone-50;
+  @apply btn border border-hairline bg-surface text-ink hover:border-ink hover:bg-surface-subtle;
 }
 
 .kbd {

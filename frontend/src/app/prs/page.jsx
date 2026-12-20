@@ -6,8 +6,10 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Columns2,
   ExternalLink,
+  FolderGit2,
   GitMerge,
   GitPullRequest,
+  Layers,
   Loader2,
   RefreshCw,
   Rows2,
@@ -15,6 +17,7 @@ import {
   WrapText,
   XCircle,
 } from "lucide-react";
+import Dropdown from "@/components/Dropdown";
 import { ErrorBanner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { languageFor, parseUnifiedDiff } from "@/lib/diff";
@@ -28,7 +31,7 @@ const MAX_ROUNDS = 5;
 
 const STATUS_STYLE = {
   OPEN: { icon: GitPullRequest, cls: "bg-signal-soft text-signal", label: "Open" },
-  MERGED: { icon: GitMerge, cls: "bg-violet-100 text-violet-800", label: "Merged" },
+  MERGED: { icon: GitMerge, cls: "bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300", label: "Merged" },
   CLOSED: { icon: XCircle, cls: "bg-canvas text-ink-muted", label: "Closed" },
 };
 
@@ -157,19 +160,28 @@ function PRStudioInner() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {repos.length > 1 && (
-            <select
-              aria-label="Filter PRs by repository"
+            <Dropdown
+              ariaLabel="Filter PRs by repository"
               value={repoFilter}
-              onChange={(e) => setRepoFilter(e.target.value)}
-              className="hud-pill cursor-pointer py-1.5 font-mono text-xs"
-            >
-              <option value="ALL">All repositories ({prs?.length ?? 0})</option>
-              {repos.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.full_name}
-                </option>
-              ))}
-            </select>
+              onChange={setRepoFilter}
+              align="right"
+              icon={FolderGit2}
+              searchPlaceholder="Filter repositories…"
+              options={[
+                {
+                  value: "ALL",
+                  label: "All repositories",
+                  badge: String(prs?.length ?? 0),
+                  icon: Layers,
+                },
+                ...repos.map((r) => ({
+                  value: r.id,
+                  label: r.full_name,
+                  badge: String((prs || []).filter((p) => p.repo_id === r.id).length),
+                  icon: FolderGit2,
+                })),
+              ]}
+            />
           )}
           <button
             onClick={() => {
@@ -191,7 +203,7 @@ function PRStudioInner() {
 
       <ErrorBanner>{error}</ErrorBanner>
       {notice && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-medium text-signal">
+        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-medium text-signal dark:border-teal-800/70 dark:bg-teal-950/50">
           {notice}
         </div>
       )}
@@ -226,7 +238,7 @@ function PRStudioInner() {
                   className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                     isSel
                       ? "border-flare bg-flare text-white shadow-sm"
-                      : "border-hairline bg-white text-ink hover:border-ink"
+                      : "border-hairline bg-surface text-ink hover:border-ink"
                   }`}
                 >
                   <span
@@ -283,7 +295,7 @@ function PRStudioInner() {
                         key={i}
                         className={`grid h-7 place-items-center rounded-lg border font-mono text-[11px] font-semibold ${
                           i < detail.pr.iteration_count
-                            ? "border-ink bg-ink text-white"
+                            ? "border-ink bg-ink text-canvas"
                             : "border-hairline bg-canvas text-ink-subtle"
                         }`}
                       >
@@ -318,7 +330,7 @@ function PRStudioInner() {
                           key={c.id}
                           className={`rounded-xl border p-3 text-xs leading-relaxed ${
                             isCalibrateBot(c)
-                              ? "border-hairline border-l-[3px] border-l-signal bg-white"
+                              ? "border-hairline border-l-[3px] border-l-signal bg-surface"
                               : "border-hairline bg-canvas"
                           }`}
                         >
@@ -328,7 +340,7 @@ function PRStudioInner() {
                               {c.is_bot && (
                                 <span
                                   className={`ml-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold ${
-                                    isCalibrateBot(c) ? "bg-signal-soft text-signal" : "bg-stone-200 text-ink-muted"
+                                    isCalibrateBot(c) ? "bg-signal-soft text-signal" : "bg-surface-subtle text-ink-muted"
                                   }`}
                                 >
                                   Bot
@@ -352,7 +364,7 @@ function PRStudioInner() {
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="Instruct Calibrate to revise this PR (e.g. 'increase timeout to 45s')…"
-                      className="w-full resize-none rounded-xl border border-hairline-strong bg-white p-2.5 text-xs outline-none focus:border-ink"
+                      className="w-full resize-none rounded-xl border border-hairline-strong bg-surface p-2.5 text-xs text-ink outline-none placeholder:text-ink-subtle focus:border-ink"
                     />
                     <button
                       type="submit"
@@ -370,7 +382,7 @@ function PRStudioInner() {
 
               {/* Right: Live Side-by-Side PR Diff Viewer */}
               <div className="sheet flex flex-col overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-[#FAF9F6] px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-subtle px-4 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     {detail.files.map((f, idx) => (
                       <button
@@ -378,12 +390,12 @@ function PRStudioInner() {
                         type="button"
                         onClick={() => setFileIdx(idx)}
                         className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                          idx === fileIdx ? "bg-ink text-white" : "bg-canvas text-ink-muted hover:text-ink"
+                          idx === fileIdx ? "bg-ink text-canvas" : "bg-canvas text-ink-muted hover:text-ink"
                         }`}
                       >
                         {f.filename}{" "}
-                        <span className="text-teal-400">+{f.additions}</span>{" "}
-                        <span className="text-red-400">-{f.deletions}</span>
+                        <span className="text-teal-500 dark:text-teal-400">+{f.additions}</span>{" "}
+                        <span className="text-red-500 dark:text-red-400">-{f.deletions}</span>
                       </button>
                     ))}
                   </div>
@@ -391,7 +403,7 @@ function PRStudioInner() {
                     <button
                       type="button"
                       onClick={() => setSideBySide((s) => !s)}
-                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-mono text-[10.5px] text-ink-muted hover:border-ink hover:text-ink"
+                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface px-2 py-1 font-mono text-[10.5px] text-ink-muted hover:border-ink hover:text-ink"
                     >
                       {sideBySide ? <Columns2 size={12} /> : <Rows2 size={12} />}
                       {sideBySide ? "Split" : "Unified"}
@@ -400,7 +412,7 @@ function PRStudioInner() {
                       type="button"
                       onClick={() => setWordWrap((w) => !w)}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] ${
-                        wordWrap ? "border-teal-200 bg-signal-soft text-signal" : "border-hairline bg-white text-ink-muted"
+                        wordWrap ? "border-teal-200 bg-signal-soft text-signal dark:border-teal-800/70" : "border-hairline bg-surface text-ink-muted"
                       }`}
                     >
                       <WrapText size={12} /> Wrap {wordWrap ? "On" : "Off"}

@@ -1,0 +1,50 @@
+# Render Blueprint for Calibrate (100% free tier: API + arq worker in one Docker Web Service)
+# Pair with Neon (Postgres), Upstash (Redis), and Vercel (Next.js frontend).
+services:
+  - type: web
+    name: calibrate-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: RUN_WORKER
+        value: "true"
+      - key: WORKER_POLL_DELAY_SECONDS
+        value: "3.0"
+      - key: WORKER_HEALTH_CHECK_INTERVAL
+        value: "3600"
+      - key: GEMINI_FAST_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_REASONING_MODEL
+        value: gemini-3.5-flash
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false # e.g. ["https://your-app.vercel.app"]
+      - key: DATABASE_URL
+        sync: false # Neon connection string (postgresql://... is auto-normalized for asyncpg)
+      - key: REDIS_URL
+        sync: false # Upstash Redis URL (rediss://default:...@...upstash.io:6379)
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_APP_SLUG
+        sync: false
+      - key: GITHUB_APP_CLIENT_ID
+        sync: false
+      - key: GITHUB_APP_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_APP_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_APP_PRIVATE_KEY
+        sync: false # Paste PEM with literal \n escapes

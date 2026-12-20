@@ -1,28 +1,28 @@
 export const SEVERITY = {
   CRITICAL: {
     label: "Critical",
-    dot: "bg-red-600",
-    chip: "bg-red-100 text-red-800",
+    dot: "bg-red-600 dark:bg-red-400",
+    chip: "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300",
     order: 0,
     pts: 20,
   },
   HIGH: {
     label: "High",
-    dot: "bg-amber-600",
-    chip: "bg-amber-100 text-amber-800",
+    dot: "bg-amber-600 dark:bg-amber-400",
+    chip: "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
     order: 1,
     pts: 12,
   },
   MEDIUM: {
     label: "Medium",
-    dot: "bg-orange-500",
+    dot: "bg-orange-500 dark:bg-orange-400",
     chip: "bg-flare-soft text-flare",
     order: 2,
     pts: 6,
   },
   LOW: {
     label: "Low",
-    dot: "bg-stone-400",
+    dot: "bg-stone-400 dark:bg-stone-500",
     chip: "bg-canvas text-ink-muted",
     order: 3,
     pts: 2,
@@ -50,7 +50,7 @@ export function SeverityBadge({ severity }) {
 export function ErrorBanner({ children }) {
   if (!children) return null;
   return (
-    <div className="mb-5 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-sm">
+    <div className="mb-5 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-sm dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-300">
       {children}
     </div>
   );

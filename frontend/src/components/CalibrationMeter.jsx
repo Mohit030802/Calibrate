@@ -34,15 +34,15 @@ export default function CalibrationMeter({ score, compact = false }) {
       </div>
 
       {/* Vernier track with tick marks */}
-      <div className="relative h-2 overflow-hidden rounded-full bg-zinc-100 ring-1 ring-inset ring-zinc-200/80">
+      <div className="relative h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-inset ring-hairline">
         <div
           className={`h-full rounded-full transition-all duration-700 ease-out ${tone.bar}`}
           style={{ width: `${val}%` }}
         />
         <div className="pointer-events-none absolute inset-0 flex justify-between px-[20%]">
-          <span className="h-full w-px bg-white/70" />
-          <span className="h-full w-px bg-white/70" />
-          <span className="h-full w-px bg-white/70" />
+          <span className="h-full w-px bg-surface/70" />
+          <span className="h-full w-px bg-surface/70" />
+          <span className="h-full w-px bg-surface/70" />
         </div>
       </div>
     </div>
