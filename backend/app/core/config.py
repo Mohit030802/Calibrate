@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     google_api_key: SecretStr = SecretStr("")
     # Tiered inference (SRS 4.3): cheap model for triage/formatting, stronger for patching
     gemini_fast_model: str = "gemini-3.5-flash-lite"
-    gemini_reasoning_model: str = "gemini-3.5-pro"
+    gemini_reasoning_model: str = "gemini-3.5-flash"
 
     # Guardrail constants (see SRS 4.2 / FR-6.3 / 4.2 idempotency)
     branch_prefix: str = "calibrate/opt-"

@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, GitBranch, Play, Plus } from "lucide-react";
-import CalibrationMeter from "@/components/CalibrationMeter";
-import PipelineDiagram from "@/components/PipelineDiagram";
+import { ArrowRight, GitBranch, Play, Plus } from "lucide-react";
 import { ErrorBanner } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -46,132 +44,166 @@ export default function OverviewPage() {
     }
   }
 
-  const scored = Object.values(audits).filter((a) => typeof a?.health_score === "number");
-  const avgHealth = scored.length ? Math.round(scored.reduce((s, a) => s + a.health_score, 0) / scored.length) : null;
   const openPrs = prs.filter((p) => p.status === "OPEN").length;
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">AI Pipelines</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Audit LLM, RAG, and agentic codebases. Triage diffs before anything touches GitHub.
-          </p>
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-flare">
+            Workspace Constellation
+          </div>
+          <h1 className="mt-0.5 text-3xl font-bold tracking-tight text-ink">Your AI Pipelines</h1>
         </div>
-        <Link href="/onboard" className="btn-primary">
-          <Plus size={15} /> Connect repository
-        </Link>
+
+        {repos && repos.length > 0 && (
+          <div className="sheet flex items-center gap-5 px-5 py-3">
+            <div>
+              <div className="text-[11px] text-ink-muted">Connected</div>
+              <div className="font-mono text-base font-bold tabular text-ink">{repos.length} repos</div>
+            </div>
+            <span className="h-7 w-px bg-hairline" />
+            <div>
+              <div className="text-[11px] text-ink-muted">Open PRs</div>
+              <div className="font-mono text-base font-bold tabular text-signal">{openPrs} active</div>
+            </div>
+            <span className="h-7 w-px bg-hairline" />
+            <div>
+              <div className="text-[11px] text-ink-muted">Auto-merges</div>
+              <div className="font-mono text-base font-bold tabular text-ink">0</div>
+            </div>
+          </div>
+        )}
       </div>
 
       <ErrorBanner>{error && `API error: ${error}`}</ErrorBanner>
 
-      {/* Hairline KPI ledger */}
-      {repos && repos.length > 0 && (
-        <div className="sheet animate-fade-up grid divide-y divide-zinc-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          {[
-            { label: "Connected repos", value: repos.length },
-            { label: "Avg health score", value: avgHealth != null ? `${avgHealth}/100` : "—" },
-            { label: "Open Calibrate PRs", value: openPrs },
-            { label: "Auto-merges", value: "0", sub: "Blocked by MCP policy" },
-          ].map((k) => (
-            <div key={k.label} className="px-5 py-4">
-              <div className="text-xs text-zinc-500">{k.label}</div>
-              <div className="mt-1 font-mono text-xl font-semibold tabular text-ink">{k.value}</div>
-              {k.sub && <div className="mt-0.5 text-[11px] text-zinc-400">{k.sub}</div>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Repository list */}
       {!repos && !error && (
-        <div className="sheet divide-y divide-zinc-100">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[0, 1].map((i) => (
-            <div key={i} className="flex items-center justify-between p-5">
-              <div className="h-4 w-48 animate-pulse rounded bg-zinc-100" />
-              <div className="h-3 w-36 animate-pulse rounded bg-zinc-100" />
-            </div>
+            <div key={i} className="sheet h-52 animate-pulse" />
           ))}
         </div>
       )}
 
-      {repos && repos.length > 0 && (
-        <section className="sheet animate-fade-up overflow-hidden">
-          <div className="flex items-center justify-between border-b border-zinc-200/80 bg-zinc-50/70 px-5 py-2.5 text-xs font-medium text-zinc-500">
-            <span>Repository</span>
-            <span>Calibration</span>
-          </div>
-          <ul className="divide-y divide-zinc-200/80">
-            {repos.map((r, idx) => {
-              const a = audits[r.id];
-              const running = a?.status === "QUEUED" || a?.status === "RUNNING";
-              return (
-                <li key={r.id} style={{ animationDelay: `${idx * 40}ms` }} className="animate-fade-up">
-                  <Link
-                    href={`/repos/${r.id}`}
-                    className="group flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-zinc-50/90"
-                  >
+      {repos && (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {repos.map((r, idx) => {
+            const a = audits[r.id];
+            const score = typeof a?.health_score === "number" ? a.health_score : null;
+            const running = a?.status === "QUEUED" || a?.status === "RUNNING";
+            const repoOpenPrs = prs.filter((p) => p.repo_id === r.id && p.status === "OPEN").length;
+            const frameworks = a?.metrics?.frameworks || [];
+            const findingCount = a?.metrics?.antipattern_count;
+            const barColor = score == null ? "bg-stone-300" : score >= 80 ? "bg-signal" : "bg-flare";
+            const scoreColor = score == null ? "text-ink-subtle" : score >= 80 ? "text-signal" : "text-flare";
+
+            return (
+              <Link
+                key={r.id}
+                href={`/repos/${r.id}`}
+                style={{ animationDelay: `${idx * 45}ms` }}
+                className="sheet animate-fade-up group flex flex-col justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-1 hover:border-ink hover:shadow-[0_16px_36px_rgba(20,20,19,0.1)]"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-ink group-hover:text-signal-dark">
-                          {r.full_name}
-                        </span>
-                        <ArrowUpRight
-                          size={14}
-                          className="text-zinc-300 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
-                        />
-                      </div>
-                      <div className="mt-1 flex items-center gap-2.5 font-mono text-xs text-zinc-500">
+                      <div className="truncate text-base font-bold text-ink">{r.full_name}</div>
+                      <div className="mt-1 flex items-center gap-2 font-mono text-[11px] text-ink-muted">
                         <span className="inline-flex items-center gap-1">
                           <GitBranch size={11} /> {r.default_branch}
                         </span>
-                        <span className="text-zinc-300">·</span>
-                        <span className="inline-flex items-center gap-1.5">
-                          {running && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal" />}
-                          {a ? a.status.toLowerCase() : "never audited"}
-                        </span>
+                        {a?.commit_sha && a.commit_sha !== "0".repeat(40) && (
+                          <>
+                            <span>·</span>
+                            <span>{a.commit_sha.slice(0, 8)}</span>
+                          </>
+                        )}
                       </div>
                     </div>
+                    {repoOpenPrs > 0 ? (
+                      <span className="shrink-0 rounded-full bg-signal-soft px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-signal">
+                        {repoOpenPrs} PR open
+                      </span>
+                    ) : running ? (
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-flare-soft px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-flare">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-flare" /> auditing
+                      </span>
+                    ) : null}
+                  </div>
 
-                    <div className="flex items-center gap-5">
-                      <CalibrationMeter score={a?.health_score} compact />
-                      <button
-                        type="button"
-                        onClick={(e) => quickAudit(e, r.id)}
-                        disabled={running || triggering[r.id]}
-                        className="btn-ghost px-2.5 py-1.5 text-xs"
-                        title="Run a read-only audit"
+                  <div className="flex flex-wrap gap-1.5">
+                    {frameworks.map((fw) => (
+                      <span key={fw} className="rounded-full bg-canvas px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-ink-muted">
+                        {fw}
+                      </span>
+                    ))}
+                    {typeof findingCount === "number" && (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold ${
+                          findingCount > 0 ? "bg-red-100 text-red-800" : "bg-signal-soft text-signal"
+                        }`}
                       >
-                        <Play size={12} /> {running ? "Running" : "Audit"}
-                      </button>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+                        {findingCount} finding{findingCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {!a && (
+                      <span className="rounded-full bg-canvas px-2.5 py-0.5 font-mono text-[10.5px] text-ink-subtle">
+                        no baseline audit yet
+                      </span>
+                    )}
+                  </div>
 
-      {repos?.length === 0 && (
-        <div className="sheet animate-fade-up flex flex-wrap items-center justify-between gap-6 p-6">
-          <div className="max-w-lg">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-signal-dark">Ready to calibrate</div>
-            <h2 className="mt-1 text-lg font-semibold text-ink">No repositories connected yet</h2>
-            <p className="mt-1 text-sm text-zinc-500">
-              Install the Calibrate GitHub App and pick a repo. The first audit is strictly read-only—no branches or PRs are created without your confirmation.
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">Calibration Health</span>
+                      <span className={`font-mono font-bold tabular ${scoreColor}`}>
+                        {score != null ? `${score} / 100` : "— / 100"}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full border border-hairline bg-canvas">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${barColor}`}
+                        style={{ width: `${score ?? 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-hairline pt-3">
+                  <button
+                    type="button"
+                    onClick={(e) => quickAudit(e, r.id)}
+                    disabled={running || triggering[r.id]}
+                    className="btn-ghost px-2.5 py-1 text-[11px]"
+                  >
+                    <Play size={11} /> {running ? "Running" : "Audit"}
+                  </button>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-flare transition-transform group-hover:translate-x-0.5">
+                    Open Spatial Canvas <ArrowRight size={13} />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+
+          {/* Spatial Add-Repo Card */}
+          <Link
+            href="/onboard"
+            className="sheet flex min-h-[220px] flex-col items-center justify-center gap-3 border-dashed bg-white/60 p-6 text-center transition-all hover:-translate-y-1 hover:border-ink hover:bg-white"
+          >
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-white">
+              <Plus size={20} />
+            </span>
+            <div className="text-sm font-bold text-ink">
+              {repos.length === 0 ? "Connect your first repository" : "Connect another repository"}
+            </div>
+            <p className="max-w-[230px] text-xs text-ink-muted">
+              Install or configure the Calibrate GitHub App to map another AI pipeline.
             </p>
-          </div>
-          <Link href="/onboard" className="btn-signal">
-            <Plus size={15} /> Connect your first repo
           </Link>
         </div>
       )}
-
-      {/* Interactive 5-stage LangGraph pipeline diagram */}
-      <PipelineDiagram />
     </div>
   );
 }

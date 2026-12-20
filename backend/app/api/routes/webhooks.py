@@ -44,22 +44,26 @@ async def github_webhook(
     if not verify_webhook_signature(
         body, x_hub_signature_256, settings.github_app_webhook_secret.get_secret_value()
     ):
+        logger.warning("Webhook signature rejected event=%s delivery=%s", x_github_event, x_github_delivery)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid webhook signature")
 
     first_seen = await redis.set(
         f"webhook:delivery:{x_github_delivery}", "1", nx=True, ex=settings.webhook_idempotency_ttl_seconds
     )
     if not first_seen:
+        logger.info("Webhook duplicate delivery=%s event=%s", x_github_delivery, x_github_event)
         return WebhookAck(status="duplicate", delivery_id=x_github_delivery, event=x_github_event)
 
     if x_github_event not in HANDLED_EVENTS:
+        logger.info("Webhook ignored unhandled event=%s delivery=%s", x_github_event, x_github_delivery)
         return WebhookAck(status="ignored", delivery_id=x_github_delivery, event=x_github_event)
 
     payload = json.loads(body)
     action = payload.get("action")
+    logger.info("Webhook received event=%s action=%s delivery=%s", x_github_event, action, x_github_delivery)
 
-    if x_github_event == "pull_request" and action == "closed" and payload["pull_request"].get("merged"):
-        # FR-7.2: post-merge re-scan
+    if x_github_event == "pull_request" and action == "closed":
+        # FR-7.2: mark PR MERGED/CLOSED, and if merged trigger post-merge re-scan + ImpactSnapshot
         await redis.enqueue_job("post_merge_rescan", payload)
     elif x_github_event in {"pull_request_review", "pull_request_review_comment", "issue_comment"}:
         # FR-6.1: only Calibrate-managed branches are iterated (re-checked inside the job)

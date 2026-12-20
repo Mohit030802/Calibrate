@@ -1,30 +1,30 @@
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import TopNav from "@/components/TopNav";
+import SpatialShell from "@/components/SpatialShell";
 
-const sans = Plus_Jakarta_Sans({
+const sans = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata = {
-  title: "Calibrate — AI Pipeline Optimizer",
-  description: "Autonomous auditing, safe diff triage, and impact telemetry for LLM, RAG, and agentic codebases.",
+  title: "Calibrate — Autonomous AI Pipeline Optimizer",
+  description: "Spatial AI pipeline auditing, safe diff triage, in-app PR Studio, and post-merge impact telemetry.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body className="min-h-screen font-sans">
-        <TopNav />
-        <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <body className="font-sans">
+        <SpatialShell>{children}</SpatialShell>
       </body>
     </html>
   );

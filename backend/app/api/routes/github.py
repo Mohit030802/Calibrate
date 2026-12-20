@@ -33,6 +33,7 @@ class InstallationInfo(BaseModel):
     account: str
     account_type: str
     avatar_url: str | None = None
+    html_url: str | None = None
 
 
 class RepoOption(BaseModel):
@@ -81,6 +82,7 @@ async def list_installations(settings: Settings = Depends(get_settings)) -> list
             account=i["account"]["login"],
             account_type=i["account"]["type"],
             avatar_url=i["account"].get("avatar_url"),
+            html_url=i.get("html_url"),
         )
         for i in resp.json()
     ]
@@ -89,12 +91,13 @@ async def list_installations(settings: Settings = Depends(get_settings)) -> list
 @router.get("/installations/{installation_id}/repositories", response_model=list[RepoOption])
 async def list_installation_repos(
     installation_id: int,
+    refresh: bool = False,
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> list[RepoOption]:
     _require_app(settings)
     try:
-        token = await get_installation_token(installation_id)
+        token = await get_installation_token(installation_id, force_refresh=refresh)
         async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.get(
                 f"{settings.github_api_url}/installation/repositories",

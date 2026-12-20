@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 const STEPS = [
   { n: "01", label: "Install GitHub App" },
   { n: "02", label: "Select repositories" },
-  { n: "03", label: "Scope & launch" },
+  { n: "03", label: "Scope & baseline" },
 ];
 
 const INCLUDE_PRESETS = ["src/ai/**", "agents/**", "prompts/**", "rag/**"];
@@ -56,12 +56,25 @@ export default function OnboardPage() {
     loadInstallations();
   }, [loadInstallations]);
 
+  const loadRepos = useCallback(async (instId, refresh = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await api.listInstallationRepos(instId, refresh);
+      setRepos(list);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!installation) return;
     setRepos([]);
     setSelected({});
-    api.listInstallationRepos(installation.id).then(setRepos).catch((e) => setError(e.message));
-  }, [installation]);
+    loadRepos(installation.id, false);
+  }, [installation, loadRepos]);
 
   const filtered = useMemo(
     () => repos.filter((r) => r.full_name.toLowerCase().includes(query.toLowerCase())),
@@ -104,29 +117,28 @@ export default function OnboardPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/" className="mb-4 inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-ink">
+      <Link href="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink">
         <ArrowLeft size={13} /> Back to pipelines
       </Link>
 
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Connect a repository</h1>
-      <p className="mt-1 text-sm text-zinc-500">
-        Scoped permissions only (Contents, PRs, Issues R/W; Metadata R). Calibrate never pushes to default branches.
-      </p>
+      <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-flare">
+        Zero-Side-Effect Onboarding
+      </div>
+      <h1 className="mt-0.5 text-3xl font-bold tracking-tight text-ink">Connect a repository</h1>
 
-      {/* Stepper */}
-      <ol className="my-6 grid grid-cols-3 gap-2">
+      <ol className="my-5 grid grid-cols-3 gap-2">
         {STEPS.map((s, i) => {
           const done = i < step;
           const active = i === step;
           return (
             <li
               key={s.n}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs transition-colors ${
                 active
-                  ? "border-ink bg-white font-medium text-ink"
+                  ? "border-ink bg-white font-semibold text-ink shadow-sm"
                   : done
-                    ? "border-teal-200 bg-teal-50/50 text-signal-dark"
-                    : "border-zinc-200 bg-zinc-50/60 text-zinc-400"
+                    ? "border-teal-200 bg-teal-50/80 text-signal"
+                    : "border-hairline bg-white/60 text-ink-subtle"
               }`}
             >
               <span className="font-mono text-[11px]">{done ? <Check size={12} /> : s.n}</span>
@@ -140,24 +152,23 @@ export default function OnboardPage() {
 
       {step === 0 && (
         <div className="sheet animate-fade-up p-6">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink text-white">
-              <Github size={16} />
+          <div className="mb-3 flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-white">
+              <Github size={17} />
             </span>
             <div>
-              <div className="text-sm font-semibold text-ink">Install the Calibrate GitHub App</div>
-              <div className="text-xs text-zinc-500">Select the account and repositories you want to audit.</div>
+              <div className="text-sm font-bold text-ink">Install the Calibrate GitHub App</div>
+              <div className="text-xs text-ink-muted">Grant access to the repositories you want to audit.</div>
             </div>
           </div>
-
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {installUrl ? (
-              <a href={installUrl} target="_blank" rel="noreferrer" className="btn-primary">
+              <a href={installUrl} target="_blank" rel="noreferrer" className="btn-flare">
                 Open GitHub App installer <ExternalLink size={14} />
               </a>
             ) : (
-              <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                Set <code className="font-mono font-medium">GITHUB_APP_SLUG</code> in <code className="font-mono">.env</code> and restart the API to enable the install button.
+              <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Set <code className="font-mono font-semibold">GITHUB_APP_SLUG</code> in <code className="font-mono">.env</code> and restart the API.
               </span>
             )}
             <button onClick={loadInstallations} className="btn-ghost" disabled={loading}>
@@ -168,10 +179,10 @@ export default function OnboardPage() {
       )}
 
       {step === 1 && (
-        <div className="sheet animate-fade-up p-6">
+        <div className="sheet animate-fade-up space-y-3 p-6">
           {installations.length > 1 && (
             <select
-              className="mb-4 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-ink"
+              className="w-full rounded-xl border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-ink"
               value={installation?.id}
               onChange={(e) => setInstallation(installations.find((i) => i.id === Number(e.target.value)))}
             >
@@ -183,21 +194,45 @@ export default function OnboardPage() {
             </select>
           )}
 
-          <div className="relative mb-3">
-            <Search size={14} className="absolute left-3 top-2.5 text-zinc-400" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-xs">
+            <span className="text-ink-muted">Missing a repository? Grant access on GitHub, then refresh.</span>
+            <div className="flex items-center gap-2">
+              {installation && (
+                <a
+                  href={installation.html_url || `https://github.com/settings/installations/${installation.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-signal hover:underline"
+                >
+                  Configure on GitHub <ExternalLink size={12} />
+                </a>
+              )}
+              <button
+                type="button"
+                disabled={loading || !installation}
+                onClick={() => loadRepos(installation.id, true)}
+                className="btn-ghost px-2.5 py-1 text-[11px]"
+              >
+                <RefreshCw size={11} className={loading ? "animate-spin" : ""} /> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-2.5 text-ink-subtle" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter repositories…"
-              className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-ink focus:bg-white"
+              className="w-full rounded-xl border border-hairline bg-canvas/60 py-2 pl-9 pr-3 text-sm outline-none focus:border-ink focus:bg-white"
             />
           </div>
 
-          <ul className="max-h-72 divide-y divide-zinc-100 overflow-y-auto rounded-lg border border-zinc-200">
+          <ul className="max-h-72 divide-y divide-hairline overflow-y-auto rounded-xl border border-hairline">
             {filtered.map((r) => (
               <li key={r.id}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-zinc-50 ${
+                  className={`flex cursor-pointer items-center gap-3 px-3.5 py-2.5 transition hover:bg-canvas/70 ${
                     r.connected ? "cursor-default opacity-50" : ""
                   }`}
                 >
@@ -213,30 +248,28 @@ export default function OnboardPage() {
                         return n;
                       })
                     }
-                    className="h-4 w-4 rounded border-zinc-300 accent-teal-600"
+                    className="h-4 w-4 accent-[#FF4D00]"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-ink">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                       {r.full_name}
-                      {r.private && <Lock size={11} className="text-zinc-400" />}
+                      {r.private && <Lock size={11} className="text-ink-subtle" />}
                     </div>
-                    {r.description && <div className="truncate text-xs text-zinc-500">{r.description}</div>}
+                    {r.description && <div className="truncate text-xs text-ink-muted">{r.description}</div>}
                   </div>
-                  {r.language && <span className="font-mono text-[11px] text-zinc-400">{r.language}</span>}
-                  {r.connected && <span className="font-mono text-[11px] text-signal-dark">connected</span>}
+                  {r.language && <span className="font-mono text-[11px] text-ink-subtle">{r.language}</span>}
+                  {r.connected && <span className="rounded-full bg-signal-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-signal">connected</span>}
                 </label>
               </li>
             ))}
-            {filtered.length === 0 && (
-              <li className="p-6 text-center text-sm text-zinc-400">No matching repositories.</li>
-            )}
+            {filtered.length === 0 && <li className="p-6 text-center text-sm text-ink-subtle">No matching repositories.</li>}
           </ul>
 
-          <div className="mt-4 flex justify-between">
+          <div className="flex justify-between pt-2">
             <button className="btn-ghost" onClick={() => setStep(0)}>
               Back
             </button>
-            <button className="btn-primary" disabled={!chosen.length} onClick={() => setStep(2)}>
+            <button className="btn-flare" disabled={!chosen.length} onClick={() => setStep(2)}>
               Continue ({chosen.length})
             </button>
           </div>
@@ -245,14 +278,13 @@ export default function OnboardPage() {
 
       {step === 2 && (
         <div className="sheet animate-fade-up p-6">
-          <p className="mb-4 text-sm text-zinc-500">
+          <p className="mb-4 text-sm text-ink-muted">
             Target glob patterns for{" "}
-            <span className="font-mono text-xs text-ink">{chosen.map((r) => r.full_name).join(", ")}</span>.
+            <span className="font-mono text-xs font-semibold text-ink">{chosen.map((r) => r.full_name).join(", ")}</span>.
           </p>
-
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-ink">Include paths (optional)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink">Include paths (optional)</label>
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {INCLUDE_PRESETS.map((p) => {
                   const on = split(include).includes(p);
@@ -261,8 +293,8 @@ export default function OnboardPage() {
                       type="button"
                       key={p}
                       onClick={() => togglePreset(include, setInclude, p)}
-                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
-                        on ? "border-signal bg-teal-50 text-signal-dark" : "border-zinc-200 text-zinc-500 hover:border-zinc-300"
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
+                        on ? "border-signal bg-signal-soft text-signal" : "border-hairline text-ink-muted hover:border-ink"
                       }`}
                     >
                       + {p}
@@ -275,12 +307,11 @@ export default function OnboardPage() {
                 value={include}
                 onChange={(e) => setInclude(e.target.value)}
                 placeholder="Leave blank to scan entire repo"
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
+                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
               />
             </div>
-
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-ink">Exclude paths</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink">Exclude paths</label>
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {EXCLUDE_PRESETS.map((p) => {
                   const on = split(exclude).includes(p);
@@ -289,8 +320,8 @@ export default function OnboardPage() {
                       type="button"
                       key={p}
                       onClick={() => togglePreset(exclude, setExclude, p)}
-                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
-                        on ? "border-ink bg-zinc-100 text-ink" : "border-zinc-200 text-zinc-500 hover:border-zinc-300"
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
+                        on ? "border-ink bg-ink text-white" : "border-hairline text-ink-muted hover:border-ink"
                       }`}
                     >
                       − {p}
@@ -302,27 +333,25 @@ export default function OnboardPage() {
                 rows={3}
                 value={exclude}
                 onChange={(e) => setExclude(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
+                className="w-full rounded-xl border border-hairline bg-canvas/60 p-2.5 font-mono text-xs outline-none focus:border-ink focus:bg-white"
               />
             </div>
           </div>
-
-          <div className="mt-6 flex justify-between border-t border-zinc-100 pt-4">
+          <div className="mt-6 flex justify-between border-t border-hairline pt-4">
             <button className="btn-ghost" onClick={() => setStep(1)}>
               Back
             </button>
-            <button className="btn-signal" disabled={busy} onClick={() => connect(chosen, installation.id)}>
-              {busy && <Loader2 size={14} className="animate-spin" />} Connect & run baseline audit
+            <button className="btn-flare" disabled={busy} onClick={() => connect(chosen, installation.id)}>
+              {busy && <Loader2 size={14} className="animate-spin" />} Connect & map topology
             </button>
           </div>
         </div>
       )}
 
-      {/* Manual fallback */}
-      <div className="mt-6">
+      <div className="mt-5">
         <button
           type="button"
-          className="text-xs text-zinc-400 underline decoration-zinc-300 underline-offset-2 hover:text-ink"
+          className="text-xs text-ink-muted underline decoration-hairline-strong underline-offset-2 hover:text-ink"
           onClick={() => setManual((m) => !m)}
         >
           {manual ? "Hide manual connection" : "Manual fallback: connect by GitHub IDs"}
@@ -340,7 +369,7 @@ export default function OnboardPage() {
                 placeholder={label}
                 value={form[k]}
                 onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                className="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm outline-none focus:border-ink focus:bg-white"
+                className="rounded-xl border border-hairline bg-canvas/60 px-3 py-2 text-sm outline-none focus:border-ink focus:bg-white"
               />
             ))}
             <button
