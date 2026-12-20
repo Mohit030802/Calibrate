@@ -62,15 +62,15 @@ export default function PipelineDiagram() {
 
   return (
     <section className="sheet overflow-hidden">
-      <div className="bg-grid-dots border-b border-zinc-200/80 px-6 py-5">
+      <div className="bg-grid-dots border-b border-hairline px-6 py-5">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-signal" />
-            <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
               LangGraph Calibration Pipeline
             </span>
           </div>
-          <span className="font-mono text-[11px] text-zinc-400">Click any stage to inspect</span>
+          <span className="font-mono text-[11px] text-ink-subtle">Click any stage to inspect</span>
         </div>
 
         {/* Interactive 5-stage horizontal flow */}
@@ -113,21 +113,21 @@ export default function PipelineDiagram() {
                 onClick={() => setActive(i)}
                 className={`group relative z-10 flex flex-col items-start rounded-lg border p-3 text-left transition-all duration-200 ${
                   isActive
-                    ? "border-ink bg-white shadow-sm ring-1 ring-ink/5"
-                    : "border-zinc-200/80 bg-white/90 hover:border-zinc-300 hover:bg-white"
+                    ? "border-ink bg-surface shadow-sm ring-1 ring-ink/5"
+                    : "border-hairline bg-surface/90 hover:border-hairline-strong hover:bg-surface"
                 }`}
               >
                 <div className="mb-2 flex w-full items-center justify-between">
                   <span
                     className={`grid h-6 w-6 place-items-center rounded-md transition-colors ${
-                      isActive ? "bg-ink text-white" : "bg-zinc-100 text-zinc-500 group-hover:text-ink"
+                      isActive ? "bg-ink text-canvas" : "bg-canvas text-ink-muted group-hover:text-ink"
                     }`}
                   >
                     <Icon size={13} />
                   </span>
-                  <span className="font-mono text-[10px] text-zinc-400">{s.step}</span>
+                  <span className="font-mono text-[10px] text-ink-subtle">{s.step}</span>
                 </div>
-                <span className={`text-xs font-semibold ${isActive ? "text-ink" : "text-zinc-700"}`}>
+                <span className={`text-xs font-semibold ${isActive ? "text-ink" : "text-ink-muted"}`}>
                   {s.name}
                 </span>
               </button>
@@ -137,12 +137,12 @@ export default function PipelineDiagram() {
       </div>
 
       {/* Stage detail readout */}
-      <div key={current.id} className="animate-fade-up flex flex-wrap items-center justify-between gap-4 bg-white px-6 py-4">
+      <div key={current.id} className="animate-fade-up flex flex-wrap items-center justify-between gap-4 bg-surface px-6 py-4">
         <div className="max-w-2xl">
           <div className="text-sm font-medium text-ink">{current.summary}</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">{current.detail}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{current.detail}</p>
         </div>
-        <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] text-zinc-600">
+        <span className="rounded-md border border-hairline bg-surface-subtle px-2.5 py-1 font-mono text-[11px] text-ink-muted">
           {current.tag}
         </span>
       </div>

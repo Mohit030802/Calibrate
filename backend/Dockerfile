@@ -11,8 +11,10 @@ WORKDIR /srv
 COPY pyproject.toml ./
 RUN uv sync --no-dev --no-install-project
 COPY . .
-RUN uv sync --no-dev
+RUN uv sync --no-dev \
+    && sed -i 's/\r$//' /srv/start.sh \
+    && chmod +x /srv/start.sh
 
 ENV PATH="/srv/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/srv/start.sh"]

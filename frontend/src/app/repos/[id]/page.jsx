@@ -24,7 +24,7 @@ import { ErrorBanner, SEVERITY, SeverityBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 
 const DECISION_DOT = {
-  PENDING: "bg-stone-300",
+  PENDING: "bg-stone-300 dark:bg-stone-600",
   ACCEPTED: "bg-signal",
   REJECTED: "bg-red-500",
   DEFERRED: "bg-amber-500",
@@ -325,12 +325,12 @@ function RepoWorkspaceInner() {
       {/* Compact Workspace Toolbar: Mode Switcher + Inline What-If Simulator (in Queue mode) + Audit Trigger */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-hairline bg-white/95 p-1 shadow-sm">
+          <div className="inline-flex rounded-full border border-hairline bg-surface/95 p-1 shadow-sm">
             <button
               type="button"
               onClick={() => setView("canvas")}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                view === "canvas" ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                view === "canvas" ? "bg-ink text-canvas" : "text-ink-muted hover:text-ink"
               }`}
             >
               <Network size={13} /> Spatial Topology ({canvasNodes.length})
@@ -339,7 +339,7 @@ function RepoWorkspaceInner() {
               type="button"
               onClick={() => setView("queue")}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                view === "queue" ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                view === "queue" ? "bg-ink text-canvas" : "text-ink-muted hover:text-ink"
               }`}
             >
               <SlidersHorizontal size={13} /> Diff Queue & Simulator ({all.length})
@@ -431,12 +431,12 @@ function RepoWorkspaceInner() {
           (status === "FAILED" && `Audit failed: ${report?.run.metrics?.error || "check worker logs"}`)}
       </ErrorBanner>
       {report?.run.metrics?.auditor_warning && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
           {report.run.metrics.auditor_warning}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-signal">
+        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-signal dark:border-teal-800/70 dark:bg-teal-950/50">
           {notice}
         </div>
       )}
@@ -546,7 +546,7 @@ function RepoWorkspaceInner() {
                               setInspectorOpen(true);
                             }}
                             style={{ left: pos.x, top: pos.y, width: NODE_W }}
-                            className={`absolute rounded-2xl border-[1.5px] bg-white/95 p-4 text-left shadow-[0_10px_28px_rgba(20,20,19,0.08)] backdrop-blur transition-all duration-200 hover:-translate-y-1 ${
+                            className={`absolute rounded-2xl border-[1.5px] bg-surface/95 p-4 text-left shadow-[0_10px_28px_rgba(20,20,19,0.08)] backdrop-blur transition-all duration-200 hover:-translate-y-1 dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] ${
                               isSel
                                 ? "z-20 border-flare ring-4 ring-flare/15"
                                 : "z-10 border-hairline hover:border-ink"
@@ -554,13 +554,13 @@ function RepoWorkspaceInner() {
                           >
                             {isTree ? (
                               <>
-                                <span className="pointer-events-none absolute -top-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-white bg-hairline-strong" />
-                                <span className="pointer-events-none absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-white bg-signal" />
+                                <span className="pointer-events-none absolute -top-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-surface bg-hairline-strong" />
+                                <span className="pointer-events-none absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-surface bg-signal" />
                               </>
                             ) : (
                               <>
-                                <span className="pointer-events-none absolute -left-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-white bg-hairline-strong" />
-                                <span className="pointer-events-none absolute -right-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-white bg-signal" />
+                                <span className="pointer-events-none absolute -left-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-surface bg-hairline-strong" />
+                                <span className="pointer-events-none absolute -right-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-surface bg-signal" />
                               </>
                             )}
 
@@ -573,7 +573,7 @@ function RepoWorkspaceInner() {
                                   PR #{prById[openPr].pr_number}
                                 </span>
                               ) : n.findings.length > 0 ? (
-                                <span className="rounded-full bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-800">
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-300">
                                   {n.findings.length} issue{n.findings.length === 1 ? "" : "s"}
                                 </span>
                               ) : (
@@ -596,7 +596,7 @@ function RepoWorkspaceInner() {
             )}
 
             {/* Bottom-Left Floating Agent Trace Strip */}
-            <div className="mt-6 max-w-xl rounded-2xl bg-ink px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-200 shadow-xl">
+            <div className="mt-6 max-w-xl rounded-2xl border border-white/10 bg-[#141413] px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-200 shadow-xl dark:bg-[#1C1B19]">
               <div className="mb-1 flex items-center justify-between text-stone-400">
                 <span className="inline-flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${running ? "animate-pulse bg-flare" : "bg-teal-400"}`} />
@@ -660,7 +660,7 @@ function RepoWorkspaceInner() {
                   activeNode.findings.map((f) => {
                     const pr = f.pr_id ? prById[f.pr_id] : null;
                     return (
-                      <div key={f.id} className="rounded-xl border border-hairline bg-[#FAF9F6] p-3.5">
+                      <div key={f.id} className="rounded-xl border border-hairline bg-surface-subtle p-3.5">
                         <div className="mb-1.5 flex items-center justify-between gap-2">
                           <SeverityBadge severity={f.severity} />
                           {pr ? (
@@ -692,7 +692,7 @@ function RepoWorkspaceInner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between border-t border-hairline bg-[#FAF9F6] px-4 py-3">
+              <div className="flex items-center justify-between border-t border-hairline bg-surface-subtle px-4 py-3">
                 <button type="button" onClick={() => setView("queue")} className="btn-ghost py-1.5 text-xs">
                   Open Diff Queue
                 </button>
@@ -725,8 +725,8 @@ function RepoWorkspaceInner() {
                         onClick={() => setFilter(s)}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                           filter === s
-                            ? "bg-ink text-white"
-                            : "border border-hairline bg-white text-ink-muted hover:border-ink"
+                            ? "bg-ink text-canvas"
+                            : "border border-hairline bg-surface text-ink-muted hover:border-ink"
                         }`}
                       >
                         {s === "ALL" ? "All" : SEVERITY[s].label}
@@ -744,7 +744,7 @@ function RepoWorkspaceInner() {
                             className={`w-full rounded-xl border-[1.5px] p-3 text-left transition-all ${
                               isSel
                                 ? "border-flare bg-flare-soft shadow-sm"
-                                : "border-hairline bg-white hover:border-hairline-strong"
+                                : "border-hairline bg-surface hover:border-hairline-strong"
                             }`}
                           >
                             <div className="mb-1 flex items-center justify-between gap-2">
@@ -786,7 +786,7 @@ function RepoWorkspaceInner() {
 
       {/* Explicit Confirmation Modal (FR-4.3) */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4 backdrop-blur-sm dark:bg-black/65">
           <div className="sheet animate-fade-up w-full max-w-md p-6 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Confirm GitHub PR creation</h3>

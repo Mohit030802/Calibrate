@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, FolderGit2 } from "lucide-react";
+import Dropdown from "@/components/Dropdown";
 import ImpactChart from "@/components/ImpactChart";
 import { api } from "@/lib/api";
 
@@ -57,17 +58,20 @@ export default function AnalyticsPage() {
         </div>
 
         {repos.length > 0 && (
-          <select
+          <Dropdown
+            ariaLabel="Select repository for impact telemetry"
             value={repoId}
-            onChange={(e) => setRepoId(e.target.value)}
-            className="hud-pill cursor-pointer font-mono text-xs"
-          >
-            {repos.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.full_name}
-              </option>
-            ))}
-          </select>
+            onChange={setRepoId}
+            align="right"
+            icon={FolderGit2}
+            searchPlaceholder="Filter repositories…"
+            options={repos.map((r) => ({
+              value: r.id,
+              label: r.full_name,
+              badge: r.default_branch,
+              icon: FolderGit2,
+            }))}
+          />
         )}
       </div>
 
@@ -84,7 +88,7 @@ export default function AnalyticsPage() {
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                    good ? "bg-signal-soft text-signal" : "bg-red-100 text-red-700"
+                    good ? "bg-signal-soft text-signal" : "bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300"
                   }`}
                 >
                   {delta >= 0 ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}

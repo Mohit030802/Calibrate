@@ -415,5 +415,7 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    poll_delay = get_settings().worker_poll_delay_seconds
+    health_check_interval = get_settings().worker_health_check_interval
     max_jobs = 10
     job_timeout = 600

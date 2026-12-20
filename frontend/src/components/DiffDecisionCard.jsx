@@ -27,7 +27,7 @@ const DiffEditor = dynamic(() => import("@monaco-editor/react").then((m) => m.Di
 
 const PR_BADGE = {
   OPEN: { icon: GitPullRequest, cls: "bg-signal-soft text-signal", label: "Open" },
-  MERGED: { icon: GitMerge, cls: "bg-violet-100 text-violet-800", label: "Merged" },
+  MERGED: { icon: GitMerge, cls: "bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300", label: "Merged" },
   CLOSED: { icon: XCircle, cls: "bg-canvas text-ink-muted", label: "Closed" },
 };
 
@@ -120,9 +120,9 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
               </p>
             )}
             <div className="flex flex-wrap gap-2 pt-1">
-              {impact.quality && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-ink">Quality: {impact.quality}</span>}
-              {impact.latency_ms != null && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-signal">Latency: {impact.latency_ms} ms</span>}
-              {impact.cost_per_1k != null && <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] text-signal">Cost/1k: ${impact.cost_per_1k}</span>}
+              {impact.quality && <span className="rounded-full bg-surface px-2 py-0.5 font-mono text-[10.5px] text-ink">Quality: {impact.quality}</span>}
+              {impact.latency_ms != null && <span className="rounded-full bg-surface px-2 py-0.5 font-mono text-[10.5px] text-signal">Latency: {impact.latency_ms} ms</span>}
+              {impact.cost_per_1k != null && <span className="rounded-full bg-surface px-2 py-0.5 font-mono text-[10.5px] text-signal">Cost/1k: ${impact.cost_per_1k}</span>}
             </div>
           </div>
         )}
@@ -191,7 +191,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
       </div>
 
       {/* Decision dock or shipped PR status */}
-      <div className="space-y-2.5 border-t border-hairline bg-[#FAF9F6] px-5 py-3">
+      <div className="space-y-2.5 border-t border-hairline bg-surface-subtle px-5 py-3">
         {pr ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -238,7 +238,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                 }}
                 placeholder="Optional: explain why you're rejecting this patch… (Ctrl+Enter to confirm, Esc to cancel)"
                 rows={2}
-                className="w-full rounded-xl border border-hairline-strong bg-white p-2.5 text-sm outline-none focus:border-ink"
+                className="w-full rounded-xl border border-hairline-strong bg-surface p-2.5 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-ink"
               />
             )}
             <div className="flex flex-wrap items-center gap-2">
@@ -247,8 +247,8 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                 onClick={() => decide("ACCEPTED")}
                 className={`btn text-xs ${
                   current === "ACCEPTED"
-                    ? "bg-signal text-white"
-                    : "border border-teal-200 bg-signal-soft text-signal hover:bg-teal-100"
+                    ? "bg-signal text-white dark:text-[#082F2C]"
+                    : "border border-teal-200 bg-signal-soft text-signal hover:bg-teal-100 dark:border-teal-800/70 dark:hover:bg-teal-900/60"
                 }`}
               >
                 <Check size={14} /> Accept <span className="kbd">A</span>
@@ -269,7 +269,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
                   className={`btn text-xs ${
                     current === "REJECTED"
                       ? "bg-red-600 text-white"
-                      : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                      : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950/80"
                   }`}
                 >
                   <X size={14} /> Reject <span className="kbd">R</span>
@@ -279,7 +279,7 @@ export default function DiffDecisionCard({ finding, pr, repoFullName, onDecide }
               <button
                 disabled={busy}
                 onClick={() => decide("DEFERRED")}
-                className={`btn text-xs ${current === "DEFERRED" ? "bg-ink text-white" : "btn-ghost"}`}
+                className={`btn text-xs ${current === "DEFERRED" ? "bg-ink text-canvas" : "btn-ghost"}`}
               >
                 <Clock size={14} /> Defer <span className="kbd">D</span>
               </button>

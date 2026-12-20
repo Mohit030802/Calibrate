@@ -6,7 +6,7 @@ import time
 from collections.abc import AsyncIterator
 
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
@@ -15,6 +15,32 @@ logger = logging.getLogger("calibrate.db")
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
+
+
+def normalize_async_database_url(raw_url: str) -> tuple[URL, dict]:
+    """Normalize Postgres URLs (including Neon's) for SQLAlchemy + asyncpg.
+
+    - Rewrites `postgres://` or `postgresql://` -> `postgresql+asyncpg://`.
+    - Strips libpq-only query params (`sslmode`, `channel_binding`) that asyncpg rejects,
+      translating SSL requirements into `connect_args={"ssl": True}`.
+    """
+    url = make_url(raw_url)
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername="postgresql+asyncpg")
+
+    query = dict(url.query)
+    sslmode = str(query.pop("sslmode", "")).lower()
+    query.pop("channel_binding", None)
+    url = url.set(query=query)
+
+    connect_args: dict = {}
+    is_neon = bool(url.host and url.host.endswith(".neon.tech"))
+    if sslmode and sslmode != "disable":
+        connect_args["ssl"] = True
+    elif is_neon and sslmode != "disable":
+        connect_args["ssl"] = True
+
+    return url, connect_args
 
 
 def safe_db_target() -> str:
@@ -26,9 +52,15 @@ def safe_db_target() -> str:
 def get_engine() -> AsyncEngine:
     global _engine, _session_factory
     if _engine is None:
-        _engine = create_async_engine(get_settings().database_url, pool_pre_ping=True)
+        url, connect_args = normalize_async_database_url(get_settings().database_url)
+        _engine = create_async_engine(
+            url,
+            connect_args=connect_args,
+            pool_pre_ping=True,
+            pool_recycle=300,
+        )
         _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
-        logger.info("DB engine created target=%s driver=asyncpg", safe_db_target())
+        logger.info("DB engine created target=%s driver=asyncpg ssl=%s", safe_db_target(), bool(connect_args.get("ssl")))
     return _engine
 
 

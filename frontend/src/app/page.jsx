@@ -95,7 +95,7 @@ export default function OverviewPage() {
             const repoOpenPrs = prs.filter((p) => p.repo_id === r.id && p.status === "OPEN").length;
             const frameworks = a?.metrics?.frameworks || [];
             const findingCount = a?.metrics?.antipattern_count;
-            const barColor = score == null ? "bg-stone-300" : score >= 80 ? "bg-signal" : "bg-flare";
+            const barColor = score == null ? "bg-stone-300 dark:bg-stone-700" : score >= 80 ? "bg-signal" : "bg-flare";
             const scoreColor = score == null ? "text-ink-subtle" : score >= 80 ? "text-signal" : "text-flare";
 
             return (
@@ -141,7 +141,7 @@ export default function OverviewPage() {
                     {typeof findingCount === "number" && (
                       <span
                         className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold ${
-                          findingCount > 0 ? "bg-red-100 text-red-800" : "bg-signal-soft text-signal"
+                          findingCount > 0 ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-signal-soft text-signal"
                         }`}
                       >
                         {findingCount} finding{findingCount === 1 ? "" : "s"}
@@ -190,9 +190,9 @@ export default function OverviewPage() {
           {/* Spatial Add-Repo Card */}
           <Link
             href="/onboard"
-            className="sheet flex min-h-[220px] flex-col items-center justify-center gap-3 border-dashed bg-white/60 p-6 text-center transition-all hover:-translate-y-1 hover:border-ink hover:bg-white"
+            className="sheet flex min-h-[220px] flex-col items-center justify-center gap-3 border-dashed bg-surface/60 p-6 text-center transition-all hover:-translate-y-1 hover:border-ink hover:bg-surface"
           >
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-white">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-canvas">
               <Plus size={20} />
             </span>
             <div className="text-sm font-bold text-ink">
