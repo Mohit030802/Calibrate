@@ -1,10 +1,12 @@
 """Centralized application settings loaded from environment / `.env`."""
 
 from functools import lru_cache
+import json
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Repo root (backend/app/core/config.py -> parents[3] == repo root)
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -22,8 +24,29 @@ class Settings(BaseSettings):
     # App
     app_env: str = "development"
     log_level: str = "INFO"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
     encryption_key: SecretStr = SecretStr("")
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: object) -> list[str]:
+        if v is None:
+            return ["http://localhost:3000"]
+        if isinstance(v, list):
+            return [str(x).strip().rstrip("/") for x in v if str(x).strip()]
+        if isinstance(v, str):
+            raw = v.strip()
+            if not raw:
+                return ["http://localhost:3000"]
+            if raw.startswith("["):
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, list):
+                        return [str(x).strip().rstrip("/") for x in parsed if str(x).strip()]
+                except json.JSONDecodeError:
+                    pass
+            return [part.strip().rstrip("/") for part in raw.split(",") if part.strip()]
+        return ["http://localhost:3000"]
 
     # Infrastructure
     database_url: str = "postgresql+asyncpg://calibrate:calibrate@localhost:5432/calibrate"
