@@ -6,12 +6,10 @@ import logging
 import uuid
 from typing import Any
 
-from arq.connections import RedisSettings
-
 from sqlalchemy import select
 
 from app.agents.graph import compile_graph
-from app.core.config import get_settings
+from app.core.config import build_redis_settings, get_settings
 from app.core.database import dispose_engine, get_session_factory
 from app.models import (
     AuditRun,
@@ -414,7 +412,7 @@ class WorkerSettings:
     functions = [run_audit, create_prs, iterate_pr, post_merge_rescan]
     on_startup = startup
     on_shutdown = shutdown
-    redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    redis_settings = build_redis_settings()
     poll_delay = get_settings().worker_poll_delay_seconds
     health_check_interval = get_settings().worker_health_check_interval
     max_jobs = 10

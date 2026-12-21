@@ -99,3 +99,14 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def build_redis_settings(raw_url: str | None = None):
+    """Build arq RedisSettings, auto-enabling TLS for Upstash even if `redis://` was pasted."""
+    from arq.connections import RedisSettings
+
+    dsn = (raw_url if raw_url is not None else get_settings().redis_url).strip()
+    cfg = RedisSettings.from_dsn(dsn)
+    if cfg.host.endswith(".upstash.io"):
+        cfg.ssl = True
+    return cfg

@@ -4,12 +4,11 @@ import logging
 from contextlib import asynccontextmanager
 
 from arq import create_pool
-from arq.connections import RedisSettings
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import audits, github, health, prs, repos, webhooks
-from app.core.config import get_settings
+from app.core.config import build_redis_settings, get_settings
 from app.core.database import check_db_connection, dispose_engine
 
 
@@ -29,13 +28,13 @@ async def lifespan(app: FastAPI):
     if not db_ok:
         log.warning("Continuing without a database (development mode); DB routes will fail")
 
-    redis_cfg = RedisSettings.from_dsn(settings.redis_url)
+    redis_cfg = build_redis_settings(settings.redis_url)
     redis_cfg.conn_retries = 2  # fail fast instead of ~10s of retries
     app.state.redis = None
     try:
         app.state.redis = await create_pool(redis_cfg)
         await app.state.redis.ping()
-        log.info("Redis connection OK target=%s:%s", redis_cfg.host, redis_cfg.port)
+        log.info("Redis connection OK target=%s:%s ssl=%s", redis_cfg.host, redis_cfg.port, redis_cfg.ssl)
     except Exception as exc:  # noqa: BLE001
         log.error(
             "Redis connection FAILED target=%s:%s error=%s | hint: is Redis running "
