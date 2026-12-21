@@ -1,8 +1,10 @@
 """Centralized application settings loaded from environment / `.env`."""
 
+import base64
 from functools import lru_cache
 import json
 from pathlib import Path
+import re
 from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
@@ -84,10 +86,34 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     def load_private_key_pem(self) -> str:
-        """Return the GitHub App private key PEM from env or file path."""
-        inline = self.github_app_private_key.get_secret_value()
+        """Return the GitHub App private key PEM from env or file path.
+
+        Handles raw multi-line PEMs, `\\n`-escaped single-line PEMs, quoted strings,
+        space-collapsed PEMs (common when pasting into Render's env UI), and base64-encoded PEMs.
+        """
+        inline = self.github_app_private_key.get_secret_value().strip()
         if inline:
-            return inline.replace("\\n", "\n")
+            if len(inline) >= 2 and inline[0] == inline[-1] and inline[0] in ("'", '"'):
+                inline = inline[1:-1].strip()
+            # Base64-encoded PEM (starts with base64("-----BEGIN"))
+            if inline.startswith("LS0tLS1CRUdJTi"):
+                try:
+                    inline = base64.b64decode(inline).decode("utf-8").strip()
+                except Exception:
+                    pass
+            pem = inline.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\r\n", "\n").strip()
+            # Reconstruct PEM if newlines were flattened into spaces on paste
+            m = re.match(
+                r"^(-----BEGIN [A-Z0-9 ]+-----)\s+([A-Za-z0-9+/=\s]+?)\s+(-----END [A-Z0-9 ]+-----)$",
+                pem,
+                re.DOTALL,
+            )
+            if m:
+                header, body, footer = m.groups()
+                clean_body = re.sub(r"\s+", "", body)
+                wrapped = "\n".join(clean_body[i : i + 64] for i in range(0, len(clean_body), 64))
+                return f"{header}\n{wrapped}\n{footer}\n"
+            return pem + ("\n" if not pem.endswith("\n") else "")
         if self.github_app_private_key_path:
             p = Path(self.github_app_private_key_path)
             if not p.is_absolute() and not p.exists():

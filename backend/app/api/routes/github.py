@@ -73,9 +73,18 @@ async def list_installations(settings: Settings = Depends(get_settings)) -> list
                 headers={**_HEADERS, "Authorization": f"Bearer {create_github_app_jwt()}"},
             )
             resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        logger.error("Listing installations failed: HTTP %s %s", exc.response.status_code, exc.response.text[:300])
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"GitHub API rejected app authentication (HTTP {exc.response.status_code}) — check GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY",
+        ) from exc
     except Exception as exc:  # noqa: BLE001
         logger.error("Listing installations failed: %s: %s", type(exc).__name__, exc)
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not list GitHub App installations") from exc
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"Could not list GitHub App installations ({type(exc).__name__})",
+        ) from exc
     return [
         InstallationInfo(
             id=i["id"],
